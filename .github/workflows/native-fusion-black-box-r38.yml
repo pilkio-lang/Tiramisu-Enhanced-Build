@@ -37,6 +37,8 @@ jobs:
             test -s "toolchain/$f" || { echo "Missing toolchain dependency: $f"; exit 5; }
           done
           python3 toolchain/verify.py --help
+          python3 "$GITHUB_WORKSPACE/native-fusion/black-box-r38/fix-extract-modes.py" prepare.py
+          python3 -m py_compile prepare.py
       - name: Recuperer le socle exact V14 et tester le catalogue
         run: |
           set -euo pipefail
