@@ -10,6 +10,7 @@ def once(old,new):
 once('phase=toolchain\n', '''python3 "$ROOT/restore-source-links.py" "$BASE" "$WORK/source"
 python3 "$ROOT/fix-audio-abi.py" "$SRC"
 python3 "$ROOT/fix-path-test.py" "$SRC"
+python3 "$ROOT/fix-format-test.py" "$SRC"
 python3 "$ROOT/fix-pack-verification.py" "$SRC"
 python3 - "$SRC" <<'NF_INVENTORY'
 import sys
