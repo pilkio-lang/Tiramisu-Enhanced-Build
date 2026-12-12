@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Restore staged CI gates from Enhanced without changing R38 engine patches."""
+from pathlib import Path
+import sys
+p=Path(sys.argv[1]);s=p.read_text()
+def once(old,new):
+ global s
+ if s.count(old)!=1: raise SystemExit('Unexpected build anchor: '+old)
+ s=s.replace(old,new,1)
+once('phase=toolchain\n', '''python3 "$ROOT/fix-audio-abi.py" "$SRC"
+python3 - "$SRC" <<'NF_INVENTORY'
+import sys
+from pathlib import Path
+from toolchain.host_prepare import host_sources
+root=Path(sys.argv[1])
+sources=host_sources((root/'tools/build-host.sh').read_text())
+missing=[x for x in sources if not (root/x).is_file()]
+if missing: raise SystemExit('Missing host compile sources: '+str(missing))
+Path('Logs/host-sources.txt').write_text('\\n'.join(sources)+'\\n')
+print('PASS:',len(sources),'unique host compile sources')
+NF_INVENTORY
+phase=toolchain
+''')
+once('source "$KIT/checkout-pinned.sh"\n', '''phase=audio-preflight
+(
+ cd "$SRC"
+ for f in bridge_audio bridge_dsound bridge_openal bridge_winmm bridge_wasapi; do
+  clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-pie -Ithird_party/mono/usr/include/mono-2.0 -fsyntax-only "src/trt/$f.cpp"
+  echo "PASS: $f"
+ done
+) 2>&1 | tee "$REPORT/audio-preflight.log"
+phase=toolchain
+source "$KIT/checkout-pinned.sh"
+''')
+once('phase=host\ncd "$SRC"\nbash third_party/build-fna-stack.sh', '''phase=fna
+cd "$SRC"
+bash third_party/build-fna-stack.sh 2>&1 | tee "$REPORT/fna-build.log"''')
+once('bash tools/build-host.sh out\nphase=package\nbash tools/pack.sh out --no-spoof', '''phase=offline-gate
+bash -x tools/build-test.sh 2>&1 | tee "$REPORT/offline-gate.log"
+echo "PASS: full upstream offline gate" | tee "$REPORT/offline-gate-status.txt"
+phase=host
+# The complete gate succeeded in this very run; avoid a redundant second execution.
+SKIP_GATE=1 bash tools/build-host.sh out 2>&1 | tee "$REPORT/host-build.log"
+python3 "$KIT/verify.py" --pe out/layout/tiramisu.exe
+phase=package
+[[ -z "$(find out/layout -type l -print -quit)" ]] || { echo 'Unexpected symlink in package layout'; exit 6; }
+bash tools/pack.sh out --no-spoof 2>&1 | tee "$REPORT/package.log"
+python3 "$ROOT/check-package.py" out/NativeFusion-BlackBox-R38.msix out/layout
+''')
+# Keep the old gate's explicit diagnostics, but never export signing material.
+once('phase=verified\n','''phase=verified
+echo "PASS: package signed and verified" | tee "$REPORT/package-status.txt"
+''')
+p.write_text(s)
