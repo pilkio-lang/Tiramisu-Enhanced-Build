@@ -7,7 +7,8 @@ def once(old,new):
  global s
  if s.count(old)!=1: raise SystemExit('Unexpected build anchor: '+old)
  s=s.replace(old,new,1)
-once('phase=toolchain\n', '''python3 "$ROOT/fix-audio-abi.py" "$SRC"
+once('phase=toolchain\n', '''python3 "$ROOT/restore-source-links.py" "$BASE" "$WORK/source"
+python3 "$ROOT/fix-audio-abi.py" "$SRC"
 python3 - "$SRC" <<'NF_INVENTORY'
 import sys
 from pathlib import Path
