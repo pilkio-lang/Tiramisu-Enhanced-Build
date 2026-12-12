@@ -57,4 +57,11 @@ python3 "$ROOT/check-package.py" out/NativeFusion-BlackBox-R38.msix out/layout
 once('phase=verified\n','''phase=verified
 echo "PASS: package signed and verified" | tee "$REPORT/package-status.txt"
 ''')
+# Tiramisu 0.2.52 added mandatory native Vulkan shader tests to the Linux gate.
+once('libglu1-mesa-dev libx11-dev', 'libglu1-mesa-dev libvulkan-dev mesa-vulkan-drivers glslang-tools libx11-dev')
+once('source "$KIT/checkout-pinned.sh"\n', '''phase=graphics-preflight
+python3 "$ROOT/test-graphics-deps.py" "$SRC" 2>&1 | tee "$REPORT/graphics-preflight.log"
+phase=toolchain
+source "$KIT/checkout-pinned.sh"
+''')
 p.write_text(s)
