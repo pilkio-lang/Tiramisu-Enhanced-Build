@@ -9,6 +9,8 @@ def once(old,new):
  s=s.replace(old,new,1)
 once('phase=toolchain\n', '''python3 "$ROOT/restore-source-links.py" "$BASE" "$WORK/source"
 python3 "$ROOT/fix-audio-abi.py" "$SRC"
+python3 "$ROOT/fix-path-test.py" "$SRC"
+python3 "$ROOT/fix-pack-verification.py" "$SRC"
 python3 - "$SRC" <<'NF_INVENTORY'
 import sys
 from pathlib import Path
@@ -29,6 +31,9 @@ once('source "$KIT/checkout-pinned.sh"\n', '''phase=audio-preflight
   clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-pie -Ithird_party/mono/usr/include/mono-2.0 -fsyntax-only "src/trt/$f.cpp"
   echo "PASS: $f"
  done
+ clang++ -std=c++20 -Wall -Wextra -Werror -fPIC -Isrc/trt -Ithird_party/mono/usr/include/mono-2.0 -fsyntax-only third_party/mono-bridges/mono_dllmap_shim.cpp
+ bash third_party/mono-bridges/build-real-bridges.sh
+ python3 "$ROOT/test-audio-abi.py" third_party/mono-bridges/out
 ) 2>&1 | tee "$REPORT/audio-preflight.log"
 phase=toolchain
 source "$KIT/checkout-pinned.sh"
