@@ -18,6 +18,11 @@ python3 "$ROOT/fix-runtime-parity.py" "$SRC"
 python3 "$ROOT/fix-uwp-parity.py" "$SRC"
 python3 "$ROOT/fix-first-draw.py" "$SRC"
 python3 "$ROOT/fix-lab-reunion.py" "$SRC"
+python3 "$ROOT/fix-progress.py" "$SRC"
+g++ -std=c++17 -Wall -Wextra -Werror -I "$ROOT" "$ROOT/test_budget.cpp" -o "$BIN/nf-r41-budget"
+"$BIN/nf-r41-budget" 2>&1 | tee "$REPORT/r41-budget.log"
+g++ -std=c++20 -O2 -I "$SRC/src/trt" "$ROOT/test-copy-reversed.cpp" "$SRC/src/trt/x86_jit.cpp" -o "$BIN/nf-r41-copy"
+"$BIN/nf-r41-copy" 2>&1 | tee "$REPORT/r41-copy.log"
 g++ -std=c++17 -Wall -Wextra -Werror -I "$ROOT" "$ROOT/test_lab_vertices.cpp" -o "$BIN/nf-r40-vertices"
 "$BIN/nf-r40-vertices" 2>&1 | tee "$REPORT/r40-vertices.log"
 g++ -std=c++17 -Wall -Wextra -Werror "$SRC/tests/test_launch_stage.cpp" "$SRC/src/host/launch_stage.cpp" -o "$BIN/nf-hf-launch-stage"
@@ -63,6 +68,8 @@ cd "$SRC"
 bash third_party/build-fna-stack.sh 2>&1 | tee "$REPORT/fna-build.log"''')
 once('bash tools/build-host.sh out\nphase=package\nbash tools/pack.sh out --no-spoof', '''phase=offline-gate
 bash -x tools/build-test.sh 2>&1 | tee "$REPORT/offline-gate.log"
+clang++ -std=c++20 -O2 -Wall -no-pie -I "$SRC/src/trt" "$ROOT/test_word.cpp" "$SRC/tests/out/libtrt.a" -lpthread -o "$BIN/nf-r41-word"
+"$BIN/nf-r41-word" 2>&1 | tee "$REPORT/r41-word.log"
 echo "PASS: full upstream offline gate" | tee "$REPORT/offline-gate-status.txt"
 phase=host
 # The complete gate succeeded in this very run; avoid a redundant second execution.
