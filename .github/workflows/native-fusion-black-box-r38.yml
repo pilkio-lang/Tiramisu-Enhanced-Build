@@ -1,4 +1,4 @@
-name: Native Fusion R44 HF1 - Media Cursor & ABI Qualification (Black Box Collection)
+name: Native Fusion R45 - Execution Integrity (Black Box Collection)
 on:
   # The repository owner explicitly authorized SDK acceptance and automatic builds on this dedicated branch.
   # Ordinary development pushes to main do not trigger compilation.
@@ -131,6 +131,10 @@ jobs:
           cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/fix-r44-test-abi.py" .
           echo '2558f6f0fbb823d4775b3850f4403370a8c2bf49cf5824064cf8c953d8401882  fix-r44-test-abi.py' | sha256sum -c -
           python3 -m py_compile fix-r44-final.py fix-r44-test-abi.py
+          cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/fix-r45.py" "$GITHUB_WORKSPACE/native-fusion/black-box-r38/test_r45.cpp" .
+          echo 'cf2d5b23fac0db11ee071420a61be3d25d7cba5f52eb4ef4144236dcf8920f02  fix-r45.py' | sha256sum -c -
+          echo 'b68e02e73888e41237d6763538c1ece071a868f52b82df747572e1fb296920c4  test_r45.cpp' | sha256sum -c -
+          python3 -m py_compile fix-r45.py
           for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py test-display-modes.cpp fix-runtime-parity.py test-runtime-parity.cpp fix-winmm-timing-test.py v14-patches.sha256; do
             cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/$f" .
           done

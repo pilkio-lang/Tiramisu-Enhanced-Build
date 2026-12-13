@@ -30,6 +30,7 @@ python3 "$ROOT/fix-r44-stdio-coherence.py" "$SRC"
 python3 "$ROOT/fix-r44-profile-evidence.py" "$SRC"
 python3 "$ROOT/fix-r44-final.py" "$SRC"
 python3 "$ROOT/fix-r44-test-abi.py" "$SRC"
+python3 "$ROOT/fix-r45.py" "$SRC"
 cp "$ROOT/test_r44_profile_evidence.cpp" "$BIN/test_r44_profile_evidence.cpp"
 g++ -std=c++17 -Wall -Wextra -Werror -I "$SRC/src/host" "$BIN/test_r44_profile_evidence.cpp" -o "$BIN/nf-r44-profile"
 "$BIN/nf-r44-profile" 2>&1 | tee "$REPORT/r44-profile-evidence.log"
@@ -103,6 +104,8 @@ clang++ -std=c++20 -O2 -Wall -no-pie -I "$SRC/src/trt" "$ROOT/test_r44_cursor.cp
 mkdir -p "$WORK/r44-cursor-fixtures/fallback" "$WORK/r44-cursor-fixtures/mmap"
 TRT_IO_MMAP_MIN=0 timeout 30 "$BIN/nf-r44-cursor" "$WORK/r44-cursor-fixtures/fallback" 2>&1 | tee "$REPORT/r44-cursor-fallback.log"
 TRT_IO_MMAP_MIN=1 timeout 30 "$BIN/nf-r44-cursor" "$WORK/r44-cursor-fixtures/mmap" 2>&1 | tee "$REPORT/r44-cursor-mmap.log"
+clang++ -std=c++20 -O2 -Wall -no-pie -I "$SRC/src/trt" "$ROOT/test_r45.cpp" "$SRC/tests/out/libtrt.a" -lpthread -o "$BIN/nf-r45-abi"
+timeout 30 "$BIN/nf-r45-abi" 2>&1 | tee "$REPORT/r45-abi.log"
 echo "PASS: full upstream offline gate" | tee "$REPORT/offline-gate-status.txt"
 phase=host
 # The complete gate succeeded in this very run; avoid a redundant second execution.
