@@ -11,6 +11,7 @@ once('phase=toolchain\n', '''python3 "$ROOT/restore-source-links.py" "$BASE" "$W
 python3 "$ROOT/fix-audio-abi.py" "$SRC"
 python3 "$ROOT/fix-path-test.py" "$SRC"
 python3 "$ROOT/fix-format-test.py" "$SRC"
+python3 "$ROOT/fix-winmm-timing-test.py" "$SRC"
 python3 "$ROOT/fix-console-budget.py" "$SRC"
 python3 "$ROOT/standalone.py" "$SRC"
 python3 "$ROOT/fix-display-modes.py" "$SRC"
