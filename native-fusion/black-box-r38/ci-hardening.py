@@ -21,6 +21,7 @@ python3 "$ROOT/fix-first-draw.py" "$SRC"
 python3 "$ROOT/fix-lab-reunion.py" "$SRC"
 python3 "$ROOT/fix-progress.py" "$SRC"
 python3 "$ROOT/fix-r42-frontend.py" "$SRC"
+python3 "$ROOT/fix-r43-events.py" "$SRC"
 g++ -std=c++17 -Wall -Wextra -Werror -I "$ROOT" "$ROOT/test_budget.cpp" -o "$BIN/nf-r41-budget"
 "$BIN/nf-r41-budget" 2>&1 | tee "$REPORT/r41-budget.log"
 g++ -std=c++20 -O2 -I "$SRC/src/trt" "$ROOT/test-copy-reversed.cpp" "$SRC/src/trt/x86_jit.cpp" -o "$BIN/nf-r41-copy"
@@ -74,6 +75,8 @@ clang++ -std=c++20 -O2 -Wall -no-pie -I "$SRC/src/trt" "$ROOT/test_word.cpp" "$S
 "$BIN/nf-r41-word" 2>&1 | tee "$REPORT/r41-word.log"
 clang++ -std=c++20 -O2 -Wall -no-pie -I "$SRC/src/trt" "$ROOT/test_frontend.cpp" "$SRC/tests/out/libtrt.a" -lpthread -o "$BIN/nf-r42-frontend"
 timeout 30 "$BIN/nf-r42-frontend" 2>&1 | tee "$REPORT/r42-frontend.log"
+clang++ -std=c++20 -O2 -Wall -no-pie -I "$SRC/src/trt" "$ROOT/test_events.cpp" "$SRC/tests/out/libtrt.a" -lpthread -o "$BIN/nf-r43-events"
+timeout 30 "$BIN/nf-r43-events" 2>&1 | tee "$REPORT/r43-events.log"
 echo "PASS: full upstream offline gate" | tee "$REPORT/offline-gate-status.txt"
 phase=host
 # The complete gate succeeded in this very run; avoid a redundant second execution.

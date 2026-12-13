@@ -1,4 +1,4 @@
-name: Native Fusion R42 - Frontend Liberation (Black Box Collection)
+name: Native Fusion R43 - Event Liberation (Black Box Collection)
 on:
   # The repository owner explicitly authorized SDK acceptance and automatic builds on this dedicated branch.
   # Ordinary development pushes to main do not trigger compilation.
@@ -113,6 +113,11 @@ jobs:
           unzip -q r42-frontend.zip
           rm r42-frontend.zip
           python3 -m py_compile fix-r42-frontend.py
+          cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/r43-events.zip" r43-events.zip
+          echo '1dc7c30192cb745477c93cc8db17d1b9cf5574db3ab310efe15cd2f304ff7da0  r43-events.zip' | sha256sum -c -
+          unzip -q r43-events.zip
+          rm r43-events.zip
+          python3 -m py_compile fix-r43-events.py
           for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py test-display-modes.cpp fix-runtime-parity.py test-runtime-parity.cpp fix-winmm-timing-test.py v14-patches.sha256; do
             cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/$f" .
           done
