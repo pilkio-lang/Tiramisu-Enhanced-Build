@@ -21,9 +21,9 @@ for ext in ('.exe','.dll'):
     assert xml.count(old_line)==1, 'Unexpected manifest association: '+ext
     xml=xml.replace(old_line,'',1)
 old_version='Version="0.1.0.0"'; assert xml.count(old_version)==1
-xml=xml.replace(old_version,'Version="0.1.3.0"',1)
+xml=xml.replace(old_version,'Version="0.1.4.0"',1)
 r=ET.fromstring(xml); identity=r.find('{*}Identity')
-assert identity is not None and identity.attrib=={'Name':'NativeFusion.BlackBoxCollection','Publisher':'CN=NativeFusionDev','Version':'0.1.3.0','ProcessorArchitecture':'x64'}
+assert identity is not None and identity.attrib=={'Name':'NativeFusion.BlackBoxCollection','Publisher':'CN=NativeFusionDev','Version':'0.1.4.0','ProcessorArchitecture':'x64'}
 assert [n.text for n in r.findall('.//{*}FileType')]==['.zip','.iso','.img','.bin','.cue','.bun','.lzc','.ini','.png','.jpg']
 p.write_text(s);m.write_text(xml)
-print('PASS: host PE32 budget=250000000, manifest associations repaired, package version=0.1.3.0')
+print('PASS: host PE32 budget=250000000, manifest associations repaired, package version=0.1.4.0')

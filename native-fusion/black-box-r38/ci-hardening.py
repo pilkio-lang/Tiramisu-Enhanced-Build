@@ -15,6 +15,9 @@ python3 "$ROOT/fix-console-budget.py" "$SRC"
 python3 "$ROOT/standalone.py" "$SRC"
 python3 "$ROOT/fix-display-modes.py" "$SRC"
 python3 "$ROOT/fix-runtime-parity.py" "$SRC"
+python3 "$ROOT/fix-uwp-parity.py" "$SRC"
+g++ -std=c++20 -Wall -Wextra -Werror -I "$ROOT" "$ROOT/test_fixed.cpp" -o "$BIN/nf-r39-fixed-test"
+"$BIN/nf-r39-fixed-test" 2>&1 | tee "$REPORT/r39-fixed-policy.log"
 g++ -std=c++20 -Wall -Wextra -Werror -I "$SRC/src/trt" "$ROOT/test-runtime-parity.cpp" -o "$BIN/nf-runtime-parity"
 "$BIN/nf-runtime-parity" 2>&1 | tee "$REPORT/runtime-parity.log"
 g++ -std=c++20 -Wall -Wextra -Werror -I "$SRC/src/trt" "$ROOT/test-display-modes.cpp" -o "$BIN/nf-display-mode-test"
@@ -72,6 +75,7 @@ echo "PASS: package signed and verified" | tee "$REPORT/package-status.txt"
 once('libglu1-mesa-dev libx11-dev', 'libglu1-mesa-dev libvulkan-dev mesa-vulkan-drivers glslang-tools libx11-dev')
 once('source "$KIT/checkout-pinned.sh"\n', '''phase=graphics-preflight
 python3 "$ROOT/test-graphics-deps.py" "$SRC" 2>&1 | tee "$REPORT/graphics-preflight.log"
+python3 "$ROOT/verify-shaders.py" "$SRC/src/host/nf_fixed_hlsl.h" 2>&1 | tee "$REPORT/r39-hlsl.log"
 phase=toolchain
 source "$KIT/checkout-pinned.sh"
 ''')

@@ -1,4 +1,4 @@
-name: Native Fusion R38 - Black Box Collection
+name: Native Fusion R39 - UWP Parity (Black Box Collection)
 on:
   workflow_dispatch:
     inputs:
@@ -13,7 +13,35 @@ concurrency:
   group: native-fusion-black-box-r38
   cancel-in-progress: false
 jobs:
+  fixed-warp:
+    if: inputs.accept_sdk
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Qualifier le rendu D3D11 R39 (WARP)
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:GITHUB_WORKSPACE 'native-fusion/black-box-r38/r39-fixed-parity.zip'
+          if ((Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant() -ne '9a63a072d28e6ba5aa5a9b4775ce853e8db2ea9f90696006d14bf0605138a11d') { throw 'R39 archive hash mismatch' }
+          Expand-Archive -Path $zip -DestinationPath r39-warp
+          Push-Location r39-warp
+          try {
+            cmd.exe /d /c 'warp-ci.cmd > warp.log 2>&1'
+            $code = $LASTEXITCODE
+            Get-Content warp.log
+            if ($code -ne 0) { throw "WARP qualification failed: $code" }
+          } finally { Pop-Location }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NativeFusion-R39-WARP
+          path: r39-warp/warp.log
+          if-no-files-found: ignore
   build:
+    needs: fixed-warp
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
@@ -44,6 +72,11 @@ jobs:
           unzip -q direct-storage-shell.zip standalone.py test_storage.cpp
           rm direct-storage-shell.zip
           python3 -m py_compile standalone.py
+          cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/r39-fixed-parity.zip" r39-fixed-parity.zip
+          echo '9a63a072d28e6ba5aa5a9b4775ce853e8db2ea9f90696006d14bf0605138a11d  r39-fixed-parity.zip' | sha256sum -c -
+          unzip -q r39-fixed-parity.zip
+          rm r39-fixed-parity.zip
+          python3 -m py_compile fix-uwp-parity.py verify-shaders.py
           for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py test-display-modes.cpp fix-runtime-parity.py test-runtime-parity.cpp v14-patches.sha256; do
             cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/$f" .
           done
