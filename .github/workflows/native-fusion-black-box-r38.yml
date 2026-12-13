@@ -1,4 +1,4 @@
-name: Native Fusion R44 - Media & Handle Liberation (Black Box Collection)
+name: Native Fusion R44 HF1 - Media Cursor & ABI Qualification (Black Box Collection)
 on:
   # The repository owner explicitly authorized SDK acceptance and automatic builds on this dedicated branch.
   # Ordinary development pushes to main do not trigger compilation.
@@ -123,6 +123,14 @@ jobs:
           tar -xJf r44-media.tar.xz
           rm r44-media.tar.xz
           python3 -m py_compile fix-r44.py fix-r44-qualification.py fix-r44-media-io.py fix-r44-duplicate-handle.py fix-r44-stdio-coherence.py fix-r44-profile-evidence.py
+          cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/r44-cursor.tar.xz" r44-cursor.tar.xz
+          echo '1ae5087d1bb228b8d2263033568f89f616d5b396dcbfaa4a27668441abee38d9  r44-cursor.tar.xz' | sha256sum -c -
+          tar -xJf r44-cursor.tar.xz fix-r44-final.py
+          tar -xJOf r44-cursor.tar.xz test_r44_media_io.cpp > test_r44_cursor.cpp
+          rm r44-cursor.tar.xz
+          cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/fix-r44-test-abi.py" .
+          echo '2558f6f0fbb823d4775b3850f4403370a8c2bf49cf5824064cf8c953d8401882  fix-r44-test-abi.py' | sha256sum -c -
+          python3 -m py_compile fix-r44-final.py fix-r44-test-abi.py
           for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py test-display-modes.cpp fix-runtime-parity.py test-runtime-parity.cpp fix-winmm-timing-test.py v14-patches.sha256; do
             cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/$f" .
           done
