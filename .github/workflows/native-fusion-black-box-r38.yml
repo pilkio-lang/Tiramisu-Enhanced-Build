@@ -1,4 +1,4 @@
-name: Native Fusion R41 - CPU Turbo Adaptive Execution (Black Box Collection)
+name: Native Fusion R42 - Frontend Liberation (Black Box Collection)
 on:
   # The repository owner explicitly authorized SDK acceptance and automatic builds on this dedicated branch.
   # Ordinary development pushes to main do not trigger compilation.
@@ -108,6 +108,11 @@ jobs:
           rm r41-cpu-progress.zip
           python3 "$GITHUB_WORKSPACE/native-fusion/black-box-r38/fix-r41-integration.py" fix-progress.py
           python3 -m py_compile fix-progress.py
+          cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/r42-frontend.zip" r42-frontend.zip
+          echo '9e23343e57d4bbdba22b56d45748fdde5f2b890a0bd8a981182b1043e5da3c70  r42-frontend.zip' | sha256sum -c -
+          unzip -q r42-frontend.zip
+          rm r42-frontend.zip
+          python3 -m py_compile fix-r42-frontend.py
           for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py test-display-modes.cpp fix-runtime-parity.py test-runtime-parity.cpp fix-winmm-timing-test.py v14-patches.sha256; do
             cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/$f" .
           done
