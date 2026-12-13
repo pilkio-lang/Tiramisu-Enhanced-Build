@@ -39,11 +39,11 @@ jobs:
           python3 toolchain/verify.py --help
           python3 "$GITHUB_WORKSPACE/native-fusion/black-box-r38/fix-extract-modes.py" prepare.py
           python3 -m py_compile prepare.py
-          for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py; do
+          for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py; do
             cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/$f" .
           done
           python3 ci-hardening.py build-cloud.sh
-          python3 -m py_compile fix-audio-abi.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py
+          python3 -m py_compile fix-audio-abi.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py
           bash -n build-cloud.sh
       - name: Recuperer le socle exact V14 et tester le catalogue
         run: |

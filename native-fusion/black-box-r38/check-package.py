@@ -13,8 +13,9 @@ with zipfile.ZipFile(p) as z:
  if len(names)!=len(z.namelist()) or z.testzip() is not None: raise SystemExit('Invalid or duplicate archive members')
  root=ET.fromstring(z.read(names['AppxManifest.xml']))
  identity=root.find('{*}Identity'); app=root.find('{*}Applications/{*}Application')
- for k,v in {'Name':'NativeFusion.BlackBoxCollection','Publisher':'CN=NativeFusionDev','Version':'0.1.0.0','ProcessorArchitecture':'x64'}.items():
+ for k,v in {'Name':'NativeFusion.BlackBoxCollection','Publisher':'CN=NativeFusionDev','Version':'0.1.1.0','ProcessorArchitecture':'x64'}.items():
   if identity is None or identity.get(k)!=v: raise SystemExit('Unexpected identity: '+k)
+ if any((n.text or '').strip().lower() in ('.exe','.dll') for n in root.findall('.//{*}FileType')): raise SystemExit('Reserved file type association')
  if app is None or app.get('Executable')!='tiramisu.exe' or app.get('EntryPoint')!='tiramisu.App': raise SystemExit('Wrong entry point')
  for n in ['AppxSignature.p7x','AppxBlockMap.xml','[Content_Types].xml']:
   if n not in names or not z.getinfo(names[n]).file_size: raise SystemExit('Missing package member: '+n)
