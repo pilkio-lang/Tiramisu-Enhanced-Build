@@ -1,4 +1,4 @@
-name: Native Fusion R39 - UWP Parity (Black Box Collection)
+name: Native Fusion R39 HF1 - First Draw (Black Box Collection)
 on:
   workflow_dispatch:
     inputs:
@@ -27,6 +27,11 @@ jobs:
           $zip = Join-Path $env:GITHUB_WORKSPACE 'native-fusion/black-box-r38/r39-fixed-parity.zip'
           if ((Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant() -ne '9a63a072d28e6ba5aa5a9b4775ce853e8db2ea9f90696006d14bf0605138a11d') { throw 'R39 archive hash mismatch' }
           Expand-Archive -Path $zip -DestinationPath r39-warp
+          $hf = Join-Path $env:GITHUB_WORKSPACE 'native-fusion/black-box-r38/r39-hf1.zip'
+          if ((Get-FileHash -Algorithm SHA256 $hf).Hash.ToLowerInvariant() -ne '14f83c375d78a32e5969f93494ebc75c5412f44ee273cd177bf9c9798d18e753') { throw 'HF1 archive hash mismatch' }
+          Expand-Archive -Path $hf -DestinationPath r39-warp
+          python r39-warp/fix-warp-hf.py r39-warp/test_warp.cpp
+          if ($LASTEXITCODE -ne 0) { throw 'HF1 WARP source preparation failed' }
           Push-Location r39-warp
           try {
             cmd.exe /d /c 'warp-ci.cmd > warp.log 2>&1'
@@ -77,6 +82,11 @@ jobs:
           unzip -q r39-fixed-parity.zip
           rm r39-fixed-parity.zip
           python3 -m py_compile fix-uwp-parity.py verify-shaders.py
+          cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/r39-hf1.zip" r39-hf1.zip
+          echo '14f83c375d78a32e5969f93494ebc75c5412f44ee273cd177bf9c9798d18e753  r39-hf1.zip' | sha256sum -c -
+          unzip -q r39-hf1.zip
+          rm r39-hf1.zip
+          python3 -m py_compile fix-first-draw.py fix-warp-hf.py
           for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py test-display-modes.cpp fix-runtime-parity.py test-runtime-parity.cpp v14-patches.sha256; do
             cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/$f" .
           done
