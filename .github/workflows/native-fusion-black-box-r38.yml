@@ -39,6 +39,11 @@ jobs:
           python3 toolchain/verify.py --help
           python3 "$GITHUB_WORKSPACE/native-fusion/black-box-r38/fix-extract-modes.py" prepare.py
           python3 -m py_compile prepare.py
+          cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/direct-storage-shell.zip" direct-storage-shell.zip
+          echo '3e7fc9e01d380e6386a222750b92a51ba840832c0f56c92ac5804f5cd51b775e  direct-storage-shell.zip' | sha256sum -c -
+          unzip -q direct-storage-shell.zip standalone.py test_storage.cpp
+          rm direct-storage-shell.zip
+          python3 -m py_compile standalone.py
           for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py; do
             cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/$f" .
           done

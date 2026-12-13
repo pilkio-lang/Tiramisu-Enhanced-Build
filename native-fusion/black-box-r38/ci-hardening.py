@@ -12,6 +12,9 @@ python3 "$ROOT/fix-audio-abi.py" "$SRC"
 python3 "$ROOT/fix-path-test.py" "$SRC"
 python3 "$ROOT/fix-format-test.py" "$SRC"
 python3 "$ROOT/fix-console-budget.py" "$SRC"
+python3 "$ROOT/standalone.py" "$SRC"
+g++ -std=c++20 -Wall -Wextra -Werror -I "$SRC/src/host" "$ROOT/test_storage.cpp" -o "$BIN/nf-storage-test"
+"$BIN/nf-storage-test" "$WORK/nf-storage-fixture" 2>&1 | tee "$REPORT/storage-policy.log"
 python3 "$ROOT/fix-pack-verification.py" "$SRC"
 python3 - "$SRC" <<'NF_INVENTORY'
 import sys
