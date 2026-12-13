@@ -1,4 +1,4 @@
-name: Native Fusion R43 - Event Liberation (Black Box Collection)
+name: Native Fusion R44 - Media & Handle Liberation (Black Box Collection)
 on:
   # The repository owner explicitly authorized SDK acceptance and automatic builds on this dedicated branch.
   # Ordinary development pushes to main do not trigger compilation.
@@ -118,6 +118,11 @@ jobs:
           unzip -q r43-events.zip
           rm r43-events.zip
           python3 -m py_compile fix-r43-events.py
+          cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/r44-media.tar.xz" r44-media.tar.xz
+          echo '9290f006cdd8b577c3c1bb61ad5567f1eefdf26f022182c61672f2adc635e30c  r44-media.tar.xz' | sha256sum -c -
+          tar -xJf r44-media.tar.xz
+          rm r44-media.tar.xz
+          python3 -m py_compile fix-r44.py fix-r44-qualification.py fix-r44-media-io.py fix-r44-duplicate-handle.py fix-r44-stdio-coherence.py fix-r44-profile-evidence.py
           for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py test-display-modes.cpp fix-runtime-parity.py test-runtime-parity.cpp fix-winmm-timing-test.py v14-patches.sha256; do
             cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/$f" .
           done
