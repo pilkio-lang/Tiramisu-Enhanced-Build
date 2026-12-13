@@ -44,11 +44,12 @@ jobs:
           unzip -q direct-storage-shell.zip standalone.py test_storage.cpp
           rm direct-storage-shell.zip
           python3 -m py_compile standalone.py
-          for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py test-display-modes.cpp; do
+          for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py test-display-modes.cpp fix-runtime-parity.py test-runtime-parity.cpp v14-patches.sha256; do
             cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/$f" .
           done
           python3 ci-hardening.py build-cloud.sh
-          python3 -m py_compile fix-audio-abi.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py
+          python3 -m py_compile fix-audio-abi.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py fix-runtime-parity.py
+          sha256sum -c v14-patches.sha256 | tee Logs/v14-patch-integrity.log
           bash -n build-cloud.sh
       - name: Recuperer le socle exact V14 et tester le catalogue
         run: |
