@@ -1,4 +1,4 @@
-name: Native Fusion R39 HF1 - First Draw (Black Box Collection)
+name: Native Fusion R40 - Laboratory Reunion (Black Box Collection)
 on:
   # The repository owner explicitly authorized SDK acceptance and automatic builds on this dedicated branch.
   # Ordinary development pushes to main do not trigger compilation.
@@ -16,7 +16,7 @@ permissions:
   contents: read
 concurrency:
   group: native-fusion-black-box-r38
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   fixed-warp:
     if: ${{ (github.event_name == 'workflow_dispatch' && inputs.accept_sdk == true) || (github.event_name == 'push' && github.ref == 'refs/heads/native-fusion-qualification') }}
@@ -37,6 +37,11 @@ jobs:
           Expand-Archive -Path $hf -DestinationPath r39-warp
           python r39-warp/fix-warp-hf.py r39-warp/test_warp.cpp
           if ($LASTEXITCODE -ne 0) { throw 'HF1 WARP source preparation failed' }
+          $r40 = Join-Path $env:GITHUB_WORKSPACE 'native-fusion/black-box-r38/r40-lab-reunion.zip'
+          if ((Get-FileHash -Algorithm SHA256 $r40).Hash.ToLowerInvariant() -ne '386915d72864c3dfa0bf21434f65e324a128790808fa23ce13bab357595a57da') { throw 'R40 archive hash mismatch' }
+          Expand-Archive -Path $r40 -DestinationPath r39-warp
+          python r39-warp/fix-warp-reunion.py r39-warp/test_warp.cpp
+          if ($LASTEXITCODE -ne 0) { throw 'R40 WARP source preparation failed' }
           Push-Location r39-warp
           try {
             cmd.exe /d /c 'warp-ci.cmd > warp.log 2>&1'
@@ -92,6 +97,11 @@ jobs:
           unzip -q r39-hf1.zip
           rm r39-hf1.zip
           python3 -m py_compile fix-first-draw.py fix-warp-hf.py
+          cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/r40-lab-reunion.zip" r40-lab-reunion.zip
+          echo '386915d72864c3dfa0bf21434f65e324a128790808fa23ce13bab357595a57da  r40-lab-reunion.zip' | sha256sum -c -
+          unzip -q r40-lab-reunion.zip
+          rm r40-lab-reunion.zip
+          python3 -m py_compile fix-lab-reunion.py fix-warp-reunion.py
           for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py test-display-modes.cpp fix-runtime-parity.py test-runtime-parity.cpp v14-patches.sha256; do
             cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/$f" .
           done
