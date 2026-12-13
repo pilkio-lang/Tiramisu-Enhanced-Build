@@ -1,5 +1,10 @@
 name: Native Fusion R39 HF1 - First Draw (Black Box Collection)
 on:
+  # The repository owner explicitly authorized SDK acceptance and automatic builds on this dedicated branch.
+  # Ordinary development pushes to main do not trigger compilation.
+  push:
+    branches:
+      - native-fusion-qualification
   workflow_dispatch:
     inputs:
       accept_sdk:
@@ -14,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   fixed-warp:
-    if: inputs.accept_sdk
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.accept_sdk == true) || (github.event_name == 'push' && github.ref == 'refs/heads/native-fusion-qualification') }}
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
@@ -55,7 +60,7 @@ jobs:
           persist-credentials: false
       - name: Reconstituer le kit R38
         env:
-          CONSENT: ${{ inputs.accept_sdk }}
+          CONSENT: ${{ (github.event_name == 'workflow_dispatch' && inputs.accept_sdk == true) || (github.event_name == 'push' && github.ref == 'refs/heads/native-fusion-qualification') }}
         run: |
           set -euo pipefail
           [[ "$CONSENT" == true ]] || { echo 'Consentement SDK requis'; exit 2; }
