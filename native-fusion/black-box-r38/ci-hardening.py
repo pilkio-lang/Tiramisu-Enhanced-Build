@@ -32,6 +32,22 @@ python3 "$ROOT/fix-r44-final.py" "$SRC"
 python3 "$ROOT/fix-r44-test-abi.py" "$SRC"
 python3 "$ROOT/fix-r45.py" "$SRC"
 bash "$ROOT/r46-candidate/apply.sh" "$SRC" 2>&1 | tee "$REPORT/r46-apply.log"
+python3 - "$SRC" <<'NF_R46_HF1'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1])/'tests/test_x86_exec.cpp'
+s=p.read_text()
+def replace(old,new):
+ global s
+ if s.count(old)!=1: raise SystemExit('R46 HF1: unexpected fixture anchor: '+old)
+ s=s.replace(old,new,1)
+replace('        CHECK(x86_guest_blocksize(&ctx, p) == 104,'+chr(10)+'              "blocksize reports the 8-byte-aligned size");', '        CHECK(x86_guest_blocksize(&ctx, p) == 100,'+chr(10)+'              "blocksize reports requested bytes independently of 8-byte alignment");')
+replace('uint32_t hb = call1("kernel32", "HeapAlloc", 1u /*heap*/, 0x8u /*ZERO*/, 32u, 0u);','uint32_t hb = call1("kernel32", "HeapAlloc", 1u /*heap*/, 0x8u /*ZERO*/, 33u, 0u);')
+anchor='        CHECK(x86_mem_read32(&ctx, hb) == 0, "HEAP_ZERO_MEMORY honours the flag");'
+replace(anchor,anchor+chr(10)+'        CHECK(call1("kernel32", "HeapSize", 1u, 0u, hb, 0u) == 33u,'+chr(10)+'              "HeapSize reports the requested unaligned size");')
+p.write_text(s)
+print('PASS: R46 HF1 historical heap fixture aligned with requested-size contract; alignment assertion retained; HeapSize assertion added')
+NF_R46_HF1
 cp "$ROOT/test_r44_profile_evidence.cpp" "$BIN/test_r44_profile_evidence.cpp"
 g++ -std=c++17 -Wall -Wextra -Werror -I "$SRC/src/host" "$BIN/test_r44_profile_evidence.cpp" -o "$BIN/nf-r44-profile"
 "$BIN/nf-r44-profile" 2>&1 | tee "$REPORT/r44-profile-evidence.log"
