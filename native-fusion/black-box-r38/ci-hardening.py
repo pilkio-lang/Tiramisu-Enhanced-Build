@@ -85,6 +85,80 @@ h=replace(h,'GetCaps sane (stereo secondary)','GetCaps full DSCAPS, software cap
 p.write_text(s);t.write_text(h)
 print('PASS: HF2 PE64 DirectSound fixture uses the real DSCAPS and GetFormat ABI; stronger caps checks')
 NF_R46_HF2
+python3 - "$SRC" <<'NF_R46_HF3'
+from pathlib import Path
+import sys
+root=Path(sys.argv[1])
+files={}
+def change(rel, old, new):
+ p=root/rel; s=files.get(p,p.read_text()); n=s.count(old)
+ if n!=1: raise SystemExit(f'R46 HF3 unexpected anchor ({n}): {rel}: {old[:100]}')
+ files[p]=s.replace(old,new,1)
+change('src/trt/trt.h', 'trt_route trt_module_catalog_route(const char* name);', """trt_route trt_module_catalog_route(const char* name);
+// An actual registered builtin export table, not a catalog placeholder.
+int trt_module_builtin_has_exports(const char* name);""")
+change('src/trt/module_table.cpp', 'int trt_module_serviceable(const char* name) {', """int trt_module_builtin_has_exports(const char* name) {
+  if (!name) return 0;
+  const int mi = find_module(name);
+  if (mi < 0 || g_modules[mi].route != TRT_ROUTE_BUILTIN) return 0;
+  const builtin_mod& m = g_modules[mi];
+  for (int i = 0; i < m.fn_count; ++i)
+    if (m.fns[i].name && m.fns[i].fn) return 1;
+  return 0;
+}
+
+int trt_module_serviceable(const char* name) {""")
+change('src/trt/x86_bridge.cpp', """    if (!x86_is_os_or_bridge_module(base_with_ext)) {
+        ctx->last_error = 126; // ERROR_MOD_NOT_FOUND""", """    // A built-in implementation is a valid fallback after the disk lookup.
+    // Do not admit absent modules, empty catalog entries or stub routes.
+    if (!x86_is_os_or_bridge_module(base_with_ext) &&
+        !trt_module_builtin_has_exports(base_with_ext)) {
+        ctx->last_error = 126; // ERROR_MOD_NOT_FOUND""")
+extra="""// HF3: distinguish implemented virtual DLLs from unavailable modules.
+static u32 TRT_GUEST_ABI nf_hf3_probe_export() { return 42; }
+static void test_r46_hf3_loader_registry() {
+  static const trt_named_fn probe[] = {{"Probe", reinterpret_cast<void*>(&nf_hf3_probe_export)}};
+  trt_module_register("nf_hf3_real.dll", TRT_ROUTE_BUILTIN, probe, 1);
+  trt_module_register("nf_hf3_empty.dll", TRT_ROUTE_BUILTIN, nullptr, 0);
+  trt_module_register("nf_hf3_stub.dll", TRT_ROUTE_STUB, probe, 1);
+  x86_context ctx{};
+  x86_cpu_init(&ctx);
+  constexpr u32 stack = 0x11000, text = 0x12000;
+  const bool committed = x86_mem_commit(&ctx, 0x10000, 0x10000) == 0;
+  check(committed, "HF3 registry guest fixture");
+  if (!committed) { x86_cpu_reset(&ctx); return; }
+  ctx.regs.esp = stack;
+  int nargs = 0, cdecl = 0;
+  auto load = [&](const char* dll) {
+    strcpy(reinterpret_cast<char*>(ctx.mem.base + text), dll);
+    x86_mem_write32(&ctx, stack + 4, text);
+    ctx.last_error = 0;
+    return x86_dispatch_import(&ctx, -1, "kernel32", "LoadLibraryA", &nargs, &cdecl);
+  };
+  auto proc = [&](u32 mod, const char* symbol) {
+    strcpy(reinterpret_cast<char*>(ctx.mem.base + text), symbol);
+    x86_mem_write32(&ctx, stack + 4, mod);
+    x86_mem_write32(&ctx, stack + 8, text);
+    ctx.last_error = 0;
+    return x86_dispatch_import(&ctx, -1, "kernel32", "GetProcAddress", &nargs, &cdecl);
+  };
+  const u32 implemented = load("NF_HF3_REAL.DLL");
+  check(implemented != 0, "HF3 registered non-whitelisted builtin loads");
+  check(implemented && trt_pe32_is_trap(proc(implemented, "Probe")), "HF3 registered export resolves to guest trap");
+  check(implemented && proc(implemented, "NotAnExport") == 0 && ctx.last_error == 127,
+        "HF3 missing symbol keeps ERROR_PROC_NOT_FOUND");
+  for (const char* dll : {"nf_hf3_absent.dll", "nf_hf3_empty.dll", "nf_hf3_stub.dll"})
+    check(load(dll) == 0 && ctx.last_error == 126, "HF3 absent/empty/stub module keeps ERROR_MOD_NOT_FOUND");
+  check(proc(0, "Probe") == 0 && ctx.last_error == 6, "HF3 invalid handle keeps ERROR_INVALID_HANDLE");
+  check(load("kernel32.dll") != 0, "HF3 existing OS allowlist preserved");
+  x86_cpu_reset(&ctx);
+}
+"""
+change('tests/test_telemetry_fixes.cpp','int main(int argc, char** argv) {',extra+chr(10)+'int main(int argc, char** argv) {')
+change('tests/test_telemetry_fixes.cpp','  test_versioned_ci_imports();','  test_versioned_ci_imports();'+chr(10)+'  test_r46_hf3_loader_registry();')
+for p,s in files.items(): p.write_text(s)
+print('PASS: HF3 PE32 loader accepts registered builtin export tables; missing module and procedure errors retained; registry regression checks added')
+NF_R46_HF3
 cp "$ROOT/test_r44_profile_evidence.cpp" "$BIN/test_r44_profile_evidence.cpp"
 g++ -std=c++17 -Wall -Wextra -Werror -I "$SRC/src/host" "$BIN/test_r44_profile_evidence.cpp" -o "$BIN/nf-r44-profile"
 "$BIN/nf-r44-profile" 2>&1 | tee "$REPORT/r44-profile-evidence.log"
