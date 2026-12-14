@@ -562,6 +562,30 @@ checker=root/"check-package.py"; c=checker.read_text()
 assert c.count("'Version':'0.1.14.0'")==1
 manifest.write_text(s.replace('Version="0.1.14.0"','Version="0.1.15.0"',1))
 checker.write_text(c.replace("'Version':'0.1.14.0'","'Version':'0.1.15.0'",1))
+# R49 HF1: retain the two comments added by the pinned runtime-parity stage.
+stage=dest/"STAGES/01-core"
+patch=stage/"PATCH/r49-core.patch"
+s=patch.read_text()
+oldhash="cd14b97e14a56b09f04d7bca084026961d9f7e434292165f4190396ce6dc8ce3"
+newhash="14732b7bfe97e559c8e9238a6b8a1ba9529a92fdef257b1fe850fc21eca0cc3e"
+assert hashlib.sha256(patch.read_bytes()).hexdigest()==oldhash
+nl=chr(10)
+comments=["// Do not change any timer scheduling, callback, or synchronization semantics.","// UWP log_line flushes every line under a shared lock; sample successes only."]
+before=nl.join(["static uint32_t nf_timer32_next=1;"]+comments+["static void nf_timer32_report("])
+assert (src/"src/trt/x86_bridge.cpp").read_text().count(before)==1, "R49 HF1: unexpected timer source context"
+a="@@ -3625,10 +3627,12 @@"
+b=nl.join(["+static nf_timer_pool::Pool nf_timer32_pool;"," static void nf_timer32_report("])
+replacement=nl.join(["+static nf_timer_pool::Pool nf_timer32_pool;"]+[" "+line for line in comments]+[" static void nf_timer32_report("])
+assert s.count(a)==s.count(b)==1
+s=s.replace(a,"@@ -3625,12 +3627,14 @@",1).replace(b,replacement,1)
+assert hashlib.sha256(s.encode("utf-8")).hexdigest()==newhash
+patch.write_text(s)
+checks=stage/"SHA256SUMS"
+manifest_text=checks.read_text()
+entry=oldhash+"  PATCH/r49-core.patch"
+assert manifest_text.count(entry)==1
+checks.write_text(manifest_text.replace(entry,newhash+"  PATCH/r49-core.patch",1))
+print("PASS: R49 HF1 exact timer context reconciliation; production changes and strict patch gate preserved")
 print("PASS: R49 source transfer and manifest identity 0.1.15.0")
 NF_R49_SOURCE
 NF_R49_EXPERIMENTAL_AUDIO=1 bash "$ROOT/r49-candidate/apply-unified.sh" "$SRC" 2>&1 | tee "$REPORT/r49-apply.log"
