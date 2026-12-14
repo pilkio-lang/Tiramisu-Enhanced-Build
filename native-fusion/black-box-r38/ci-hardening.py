@@ -48,6 +48,43 @@ replace(anchor,anchor+chr(10)+'        CHECK(call1("kernel32", "HeapSize", 1u, 0
 p.write_text(s)
 print('PASS: R46 HF1 historical heap fixture aligned with requested-size contract; alignment assertion retained; HeapSize assertion added')
 NF_R46_HF1
+python3 - "$SRC" <<'NF_R46_HF2'
+from pathlib import Path
+import sys
+root=Path(sys.argv[1]); p=root/'src/guest/guest_dsound.c'; s=p.read_text(); t=root/'tests/test_dsound.cpp'; h=t.read_text()
+def replace(s,old,new):
+ if s.count(old)!=1: raise SystemExit('HF2 unexpected anchor: '+old[:100])
+ return s.replace(old,new,1)
+s=replace(s,'//   0x02 GetCaps sane (stereo 16-bit secondary)','//   0x02 GetCaps validates full DSCAPS and software-device capabilities')
+s=replace(s,chr(10).join("""    u32 caps[8];
+    for (u32 i = 0; i < 8; ++i) caps[i] = 0;
+    caps[0] = 32;  // dwSize
+    const u32 hr = ((u32 GSTD (*)(void*, void*))vmethod(ds, 4))(ds, caps);
+    if (hr == 0 && (caps[1] & 0x00000200) /* SECONDARYSTEREO */)
+      bits |= 0x02u;""".splitlines()),"""    u32 caps[26]; // 24 DWORD DSCAPS plus two guard words
+    u32 GSTD (*getcaps)(void*, void*) = (u32 GSTD (*)(void*, void*))vmethod(ds, 4);
+    for (u32 i = 0; i < 26; ++i) caps[i] = 0xa5a5a5a5u;
+    caps[0] = 32; // invalid old fixture size, must fail without writing
+    const u32 invalid = getcaps(ds, caps);
+    u32 untouched = caps[0] == 32;
+    for (u32 i = 1; i < 26; ++i) untouched &= caps[i] == 0xa5a5a5a5u;
+    caps[0] = 96; // sizeof(DSCAPS) on both PE32 and PE64
+    const u32 hr = getcaps(ds, caps);
+    u32 software = (caps[1] & 0x1fu) == 0x1fu && (caps[1] & 0xf00u) == 0;
+    for (u32 i = 5; i < 24; ++i) software &= caps[i] == 0;
+    if (invalid == 0x80070057u && untouched && hr == 0 && caps[0] == 96 &&
+        software && caps[2] == 100 && caps[3] == 100000 && caps[4] == 1 &&
+        caps[24] == 0xa5a5a5a5u && caps[25] == 0xa5a5a5a5u)
+      bits |= 0x02u;""")
+s=replace(s,"""    u32 sz = 18;
+    const u32 hr = ((u32 GSTD (*)(void*, void*, u32*))vmethod(buf, 5))
+                       (buf, gf, &sz);""","""    u32 sz = 0;
+    const u32 hr = ((u32 GSTD (*)(void*, void*, u32, u32*))vmethod(buf, 5))
+                       (buf, gf, 18, &sz);""")
+h=replace(h,'GetCaps sane (stereo secondary)','GetCaps full DSCAPS, software capabilities, invalid-size rejection and guards')
+p.write_text(s);t.write_text(h)
+print('PASS: HF2 PE64 DirectSound fixture uses the real DSCAPS and GetFormat ABI; stronger caps checks')
+NF_R46_HF2
 cp "$ROOT/test_r44_profile_evidence.cpp" "$BIN/test_r44_profile_evidence.cpp"
 g++ -std=c++17 -Wall -Wextra -Werror -I "$SRC/src/host" "$BIN/test_r44_profile_evidence.cpp" -o "$BIN/nf-r44-profile"
 "$BIN/nf-r44-profile" 2>&1 | tee "$REPORT/r44-profile-evidence.log"
