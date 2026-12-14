@@ -1,4 +1,4 @@
-name: Native Fusion R45 - Execution Integrity (Black Box Collection)
+name: Native Fusion R46 - UWP Reconciliation Candidate (Black Box Collection)
 on:
   # The repository owner explicitly authorized SDK acceptance and automatic builds on this dedicated branch.
   # Ordinary development pushes to main do not trigger compilation.
@@ -138,6 +138,11 @@ jobs:
           for f in fix-audio-abi.py ci-hardening.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py test-display-modes.cpp fix-runtime-parity.py test-runtime-parity.cpp fix-winmm-timing-test.py v14-patches.sha256; do
             cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/$f" .
           done
+          cat "$GITHUB_WORKSPACE/native-fusion/black-box-r38/r46-transfer/part-"* > r46-candidate.tar.xz
+          echo '262573631efd022bf69694cd356d2e3ff9b5b7e2cc7e959a828a37e82ef6f82b  r46-candidate.tar.xz' | sha256sum -c -
+          tar -xJf r46-candidate.tar.xz
+          rm r46-candidate.tar.xz
+          (cd r46-candidate && sha256sum -c SHA256SUMS)
           python3 ci-hardening.py build-cloud.sh
           python3 -m py_compile fix-audio-abi.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py fix-runtime-parity.py
           sha256sum -c v14-patches.sha256 | tee Logs/v14-patch-integrity.log
@@ -177,7 +182,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: NativeFusion-BlackBox-R38
+          name: NativeFusion-BlackBox-R46-candidate
           path: |
             kit/Output/NativeFusion-BlackBox-R38.msix
             kit/Output/dev.cer
@@ -188,7 +193,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NativeFusion-R38-build-logs
+          name: NativeFusion-R46-build-logs
           path: kit/Logs/
           if-no-files-found: ignore
           retention-days: 7
