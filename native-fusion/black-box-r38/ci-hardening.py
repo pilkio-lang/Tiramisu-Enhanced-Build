@@ -185,6 +185,32 @@ print('PASS: R47 source transfer and manifest identity 0.1.13.0')
 NF_R47_SOURCE
 (cd "$ROOT/r47-candidate" && sha256sum -c SHA256SUMS) | tee "$REPORT/r47-source-integrity.log"
 bash "$ROOT/r47-candidate/apply.sh" "$SRC" 2>&1 | tee "$REPORT/r47-apply.log"
+python3 - "$SRC" "$ROOT" <<'NF_R48_SOURCE'
+from pathlib import Path
+import base64, hashlib, json, lzma, sys, xml.etree.ElementTree as ET
+src, root = Path(sys.argv[1]), Path(sys.argv[2])
+payload=base64.b64decode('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',validate=True)
+assert hashlib.sha256(payload).hexdigest()=='e42f5931012ddd624c71a09b939ae2e4b09f858c7e0d639897ea09f1f1e57993', 'R48 transfer digest mismatch'
+files=json.loads(lzma.decompress(payload))
+assert set(files)=={'PATCH/test-width.patch','TESTS/test-movntq.cpp','TESTS/test-test-width.cpp','apply.sh','qualify.sh','SHA256SUMS'}
+dest=root/'r48-candidate'
+assert not dest.exists()
+for name,content in files.items():
+ p=dest/name
+ p.parent.mkdir(parents=True,exist_ok=True)
+ p.write_text(content)
+manifest=src/'package/AppxManifest.xml'; s=manifest.read_text()
+identity=ET.fromstring(s).find('{*}Identity')
+assert identity is not None and identity.attrib=={'Name':'NativeFusion.BlackBoxCollection','Publisher':'CN=NativeFusionDev','Version':'0.1.13.0','ProcessorArchitecture':'x64'}
+assert s.count('Version="0.1.13.0"')==1
+manifest.write_text(s.replace('Version="0.1.13.0"','Version="0.1.14.0"',1))
+checker=root/'check-package.py'; s=checker.read_text()
+assert s.count("'Version':'0.1.13.0'")==1
+checker.write_text(s.replace("'Version':'0.1.13.0'","'Version':'0.1.14.0'",1))
+print('PASS: R48 source transfer and manifest identity 0.1.14.0')
+NF_R48_SOURCE
+(cd "$ROOT/r48-candidate" && sha256sum -c SHA256SUMS) | tee "$REPORT/r48-source-integrity.log"
+bash "$ROOT/r48-candidate/apply.sh" "$SRC" 2>&1 | tee "$REPORT/r48-apply.log"
 cp "$ROOT/test_r44_profile_evidence.cpp" "$BIN/test_r44_profile_evidence.cpp"
 g++ -std=c++17 -Wall -Wextra -Werror -I "$SRC/src/host" "$BIN/test_r44_profile_evidence.cpp" -o "$BIN/nf-r44-profile"
 "$BIN/nf-r44-profile" 2>&1 | tee "$REPORT/r44-profile-evidence.log"
@@ -262,6 +288,7 @@ clang++ -std=c++20 -O2 -Wall -no-pie -I "$SRC/src/trt" "$ROOT/test_r45.cpp" "$SR
 timeout 30 "$BIN/nf-r45-abi" 2>&1 | tee "$REPORT/r45-abi.log"
 bash "$ROOT/r46-candidate/qualify.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$WORK/r46-tests" "$REPORT"
 bash "$ROOT/r47-candidate/qualify.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$WORK/r47-tests" 2>&1 | tee "$REPORT/r47-gate.log"
+bash "$ROOT/r48-candidate/qualify.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$WORK/r48-tests" 2>&1 | tee "$REPORT/r48-gate.log"
 echo "PASS: full upstream offline gate" | tee "$REPORT/offline-gate-status.txt"
 phase=host
 # The complete gate succeeded in this very run; avoid a redundant second execution.
