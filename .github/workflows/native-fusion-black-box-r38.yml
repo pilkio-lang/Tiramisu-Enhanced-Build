@@ -1,10 +1,9 @@
-name: Native Fusion R46 - UWP Reconciliation Candidate (Black Box Collection)
+name: Native Fusion R50 - Stage25 UWP candidate
 on:
-  # The repository owner explicitly authorized SDK acceptance and automatic builds on this dedicated branch.
-  # Ordinary development pushes to main do not trigger compilation.
+  # Explicitly authorized R50 candidate generation; production untouched.
   push:
     branches:
-      - native-fusion-qualification
+      - native-fusion-r50-stage25-candidate
   workflow_dispatch:
     inputs:
       accept_sdk:
@@ -15,11 +14,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: native-fusion-black-box-r38
+  group: native-fusion-r50-stage25-candidate
   cancel-in-progress: true
 jobs:
   fixed-warp:
-    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.accept_sdk == true) || (github.event_name == 'push' && github.ref == 'refs/heads/native-fusion-qualification') }}
+    if: ${{ github.ref == 'refs/heads/native-fusion-r50-stage25-candidate' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.accept_sdk == true)) }}
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
@@ -65,10 +64,11 @@ jobs:
           persist-credentials: false
       - name: Reconstituer le kit R38
         env:
-          CONSENT: ${{ (github.event_name == 'workflow_dispatch' && inputs.accept_sdk == true) || (github.event_name == 'push' && github.ref == 'refs/heads/native-fusion-qualification') }}
+          CONSENT: ${{ github.ref == 'refs/heads/native-fusion-r50-stage25-candidate' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.accept_sdk == true)) }}
         run: |
           set -euo pipefail
           [[ "$CONSENT" == true ]] || { echo 'Consentement SDK requis'; exit 2; }
+          echo 'ce54900bb43ac6459d5e86a8b42fc9cacaaf7bd7bb65d4a224fac89273d0405d  native-fusion/black-box-r38/ci-hardening.py' | sha256sum -c -
           mkdir -p kit/Logs
           cd kit
           cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/kit.zip" kit.zip
@@ -173,16 +173,17 @@ jobs:
           df -h /
           available=$(df -Pk "$HOME" | awk 'NR==2 {print $4}')
           (( available >= 24*1024*1024 )) || { echo 'Espace disque insuffisant'; exit 4; }
-      - name: Compiler, signer et verifier
+      - name: Qualifier puis compiler, signer et verifier
         env:
           NF_ACCEPT_SDK: '1'
+          NF_BUILD_UWP: '1'
         run: |
           cd kit
           bash build-cloud.sh base.zip
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: NativeFusion-BlackBox-R46-candidate
+          name: NativeFusion-BlackBox-R50-Stage25-candidate
           path: |
             kit/Output/NativeFusion-BlackBox-R38.msix
             kit/Output/dev.cer
@@ -193,7 +194,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NativeFusion-R46-build-logs
+          name: NativeFusion-R50-Stage25-build-logs
           path: kit/Logs/
           if-no-files-found: ignore
           retention-days: 7
