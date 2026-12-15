@@ -2075,8 +2075,6 @@ g++ -std=c++17 -Wall -Wextra -Werror -I "$SRC/src/host" "$BIN/test_r44_profile_e
 "$BIN/nf-r44-profile" 2>&1 | tee "$REPORT/r44-profile-evidence.log"
 g++ -std=c++17 -Wall -Wextra -Werror -I "$ROOT" "$ROOT/test_budget.cpp" -o "$BIN/nf-r41-budget"
 "$BIN/nf-r41-budget" 2>&1 | tee "$REPORT/r41-budget.log"
-g++ -std=c++20 -O2 -I "$SRC/src/trt" "$ROOT/test-copy-reversed.cpp" "$SRC/src/trt/x86_jit.cpp" -o "$BIN/nf-r41-copy"
-"$BIN/nf-r41-copy" 2>&1 | tee "$REPORT/r41-copy.log"
 g++ -std=c++17 -Wall -Wextra -Werror -I "$ROOT" "$ROOT/test_lab_vertices.cpp" -o "$BIN/nf-r40-vertices"
 "$BIN/nf-r40-vertices" 2>&1 | tee "$REPORT/r40-vertices.log"
 g++ -std=c++17 -Wall -Wextra -Werror "$SRC/tests/test_launch_stage.cpp" "$SRC/src/host/launch_stage.cpp" -o "$BIN/nf-hf-launch-stage"
@@ -2122,6 +2120,21 @@ cd "$SRC"
 bash third_party/build-fna-stack.sh 2>&1 | tee "$REPORT/fna-build.log"''')
 once('bash tools/build-host.sh out\nphase=package\nbash tools/pack.sh out --no-spoof', '''phase=offline-gate
 env -u SKIP_PRECOMPILE bash -x tools/build-test.sh 2>&1 | tee "$REPORT/offline-gate.log"
+# HF2: the old standalone fixture has three stub symbols. Link the real freshly built library instead.
+python3 - "$ROOT/test-copy-reversed.cpp" "$BIN/test-copy-reversed-linked.cpp" <<'NF_R41_COPY_LINK'
+from pathlib import Path
+import hashlib,sys
+src,dst=map(Path,sys.argv[1:]);raw=src.read_bytes()
+assert hashlib.sha256(raw).hexdigest()=='27f1bbe6b8a0cd06f64cf42de7d3ee875f7c05e974496c14bebf743bae5d7d4c', 'unexpected R41 fixture'
+stubs=chr(10).join(['extern "C" int trt_pe32_is_trap(uint32_t) { return 0; }','int x86_mem_commit(x86_context*,uint32_t,size_t){return -1;}','void x86_halt(x86_context* c,uint32_t){c->running=0;}','']).encode()
+assert raw.count(stubs)==1
+raw=raw.replace(stubs,b'',1)
+assert hashlib.sha256(raw).hexdigest()=='862c8141d1c1990bfa38761f4abaa89b4bc3653937e1625b34f3d446af85b1ec'
+dst.write_bytes(raw)
+NF_R41_COPY_LINK
+clang++ -std=c++20 -O2 -Wall -no-pie -I "$SRC/src/trt" "$BIN/test-copy-reversed-linked.cpp" "$SRC/tests/out/libtrt.a" -lpthread -o "$BIN/nf-r41-copy"
+"$BIN/nf-r41-copy" 2>&1 | tee "$REPORT/r41-copy.log"
+grep -Fxq 'PASS' "$REPORT/r41-copy.log"
 clang++ -std=c++20 -O2 -Wall -no-pie -I "$SRC/src/trt" "$ROOT/test_word.cpp" "$SRC/tests/out/libtrt.a" -lpthread -o "$BIN/nf-r41-word"
 "$BIN/nf-r41-word" 2>&1 | tee "$REPORT/r41-word.log"
 clang++ -std=c++20 -O2 -Wall -no-pie -I "$SRC/src/trt" "$ROOT/test_frontend.cpp" "$SRC/tests/out/libtrt.a" -lpthread -o "$BIN/nf-r42-frontend"
