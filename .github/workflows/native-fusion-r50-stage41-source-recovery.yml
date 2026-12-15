@@ -126,8 +126,9 @@ jobs:
           # Exact generated script, not a reconstruction of its source changes.
           assert hashlib.sha256(raw).hexdigest()=='7e682366a942ad9b8c22af46b822a0186c7613441644e4d74ca59e8b5e091236'
           s=raw.decode(); start='python3 "$ROOT/prepare.py" "$BASE" "$WORK/source"'; end='(cd "$SRC" && sha256sum -c "$REPORT/stage32-source-postimages.txt")'
-          assert s.count(start)==s.count(end)==1
-          body=s[s.index(start):s.index(end)+len(end)]
+          boundary=end+chr(10)+'cp "$ROOT/test_r44_profile_evidence.cpp"'
+          assert s.count(start)==1 and s.count(end)==2 and s.count(boundary)==1
+          body=s[s.index(start):s.index(boundary)+len(end)]
           assert 'phase=toolchain' not in body and 'bash tools/build-host.sh' not in body and 'sudo apt-get' not in body and 'setup-sdk.sh' not in body
           header='\n'.join(['#!/usr/bin/env bash','set -Eeuo pipefail','ROOT=$(pwd)','BASE=$(realpath base.zip)','WORK="$ROOT/.source-recovery"','BIN="$WORK/bin"; REPORT="$ROOT/Logs"','mkdir -p "$BIN" "$REPORT"','export TRT_JOBS=2','unset SKIP_GATE SKIP_PRECOMPILE SKIP_MONO_CELESTE EDGE_SPOOF','printf "%s  %s\\n" "$(cat r38/base.sha256)" "$BASE" | sha256sum -c -',''])
           Path('stage41-source-only.sh').write_text(header+body+'\n'+'printf "%s\\n" "$SRC" > "$REPORT/source-root.txt"\n')
