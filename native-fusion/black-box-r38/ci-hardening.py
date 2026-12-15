@@ -2217,3 +2217,23 @@ p.write_text(s)
 once("[[ ${NF_ACCEPT_SDK:-0} == 1 ]] || { echo 'SDK license consent required'; exit 2; }\n","[[ ${NF_ACCEPT_SDK:-0} == 1 ]] || { echo 'SDK license consent required'; exit 2; }\ncase ${NF_BUILD_UWP:-0} in 0|1) ;; *) echo 'Invalid NF_BUILD_UWP'; exit 2;; esac\n")
 once('echo "PASS: full upstream offline gate" | tee "$REPORT/offline-gate-status.txt"\n','echo "PASS: full upstream offline gate" | tee "$REPORT/offline-gate-status.txt"\nif [[ ${NF_BUILD_UWP:-0} == 0 ]]; then\n    phase=qualified\n    echo \'PASS: offline qualification only; no UWP host or MSIX built\' | tee "$REPORT/qualification-only-status.txt"\n    exit 0\nfi\n')
 p.write_text(s)
+
+# Stage32: bounded diagnostic is opt-in; HF4 source hashes are verified before applying it.
+old='"$REPORT/hf1-source/source-postimages-hf1.txt" 2>&1 | tee'
+assert s.count(old)==7, 'unexpected historical source gate inventory'
+s=s.replace(old,'"$REPORT/stage32-source-postimages.txt" 2>&1 | tee')
+once('(cd "$SRC" && sha256sum -c "$REPORT/hf1-source/source-postimages-hf1.txt")\n', '''(cd "$SRC" && sha256sum -c "$REPORT/hf1-source/source-postimages-hf1.txt")
+python3 "$ROOT/stage32-diagnostic/install-diagnostic.py" "$SRC" "$REPORT/hf1-source/source-postimages-hf1.txt" "$REPORT/stage32-source-postimages.txt" "$ROOT/check-package.py" "$ROOT/stage32-diagnostic/stage31-wall-diagnostic.patch" 2>&1 | tee "$REPORT/stage32-source.log"
+(cd "$SRC" && sha256sum -c "$REPORT/stage32-source-postimages.txt")
+''')
+once('echo "PASS: full upstream offline gate" | tee "$REPORT/offline-gate-status.txt"\n', '''phase=stage32-diagnostic-gate
+for t in startup-parity runtime-diagnostic; do
+  clang++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-pie -no-pie -I "$SRC/src/trt" -I "$SRC/src/common" -I "$SRC/third_party/mono/usr/include/mono-2.0" "$ROOT/stage32-diagnostic/$t.cpp" "$SRC/tests/out/libtrt.a" -ldl -pthread -lm -o "$BIN/nf-stage32-$t"
+  timeout 60 "$BIN/nf-stage32-$t" 2>&1 | tee "$REPORT/stage32-$t.log"
+done
+grep -Fxq 'RESULT checks=454293 failures=0' "$REPORT/stage32-startup-parity.log"
+grep -Fxq 'RESULT checks=12 failures=0' "$REPORT/stage32-runtime-diagnostic.log"
+(cd "$SRC" && sha256sum -c "$REPORT/stage32-source-postimages.txt")
+echo "PASS: full upstream offline gate" | tee "$REPORT/offline-gate-status.txt"
+''')
+p.write_text(s)

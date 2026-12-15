@@ -1,4 +1,4 @@
-name: Native Fusion R50 - Stage25 HF4 UWP candidate
+name: Native Fusion R50 - Stage32 timing diagnostic UWP
 on:
   # Explicitly authorized R50 candidate generation; production untouched.
   push:
@@ -68,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$CONSENT" == true ]] || { echo 'Consentement SDK requis'; exit 2; }
-          echo 'd6178cf7ebded816928982a0fd58888b96be714a203af9907ad88eb275288a83  native-fusion/black-box-r38/ci-hardening.py' | sha256sum -c -
+          echo 'a943e0317c15e030bad343664cc78c9572f88cccc39834890edd9694455999d2  native-fusion/black-box-r38/ci-hardening.py' | sha256sum -c -
           mkdir -p kit/Logs
           cd kit
           cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/kit.zip" kit.zip
@@ -146,6 +146,11 @@ jobs:
           cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/reconcile-main-hf1.py" .
           echo '0f92ebe70ab6c4ca757b73409ef220b6109431f3bca42388fa05f4e0c8d653ce  reconcile-main-hf1.py' | sha256sum -c -
           echo '4ac17bfffeaacbcf1908f7a7cef4d9884895e485f24a9a87b8f9001194aa2f06  test-display-modes.cpp' | sha256sum -c -
+          cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/stage32-diagnostic.tar.xz" .
+          echo 'b0b6a84a2f50ea44d93e40683872d1d02d68b679cb59d8073be5f0fd90e9616f  stage32-diagnostic.tar.xz' | sha256sum -c -
+          mkdir stage32-diagnostic
+          tar -xJf stage32-diagnostic.tar.xz -C stage32-diagnostic
+          python3 -m py_compile stage32-diagnostic/install-diagnostic.py
           python3 ci-hardening.py build-cloud.sh
           python3 -m py_compile fix-audio-abi.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py fix-runtime-parity.py
           sha256sum -c v14-patches.sha256 | tee Logs/v14-patch-integrity.log
@@ -186,7 +191,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: NativeFusion-BlackBox-R50-Stage25-candidate
+          name: NativeFusion-BlackBox-R50-Stage32-diagnostic
           path: |
             kit/Output/NativeFusion-BlackBox-R38.msix
             kit/Output/dev.cer
@@ -197,7 +202,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NativeFusion-R50-Stage25-build-logs
+          name: NativeFusion-R50-Stage32-build-logs
           path: kit/Logs/
           if-no-files-found: ignore
           retention-days: 7
