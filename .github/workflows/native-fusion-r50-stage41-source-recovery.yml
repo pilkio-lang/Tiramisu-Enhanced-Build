@@ -1,4 +1,4 @@
-name: Native Fusion R50 - Stage41 exact source recovery
+name: Native Fusion R50 - Stage43 graphics dependency recovery
 on:
   push:
     branches:
@@ -144,6 +144,17 @@ jobs:
           for line in manifest.read_text().splitlines():
               h,n=line.split('  ',1); pins[n]=h
           names=['src/host/d3d9_backend.hpp','src/host/nf_uwp_surfaces.inl','src/host/nf_lab_vertices.h','src/host/nf_lab_submit.h','src/host/nf_fixed_hlsl.h','src/host/nf_remastered.hpp','src/host/nf_remastered_host.inl','src/host/main.cpp','src/host/host_log.cpp','src/host/host_log.h','src/trt/nf_pe32_d3d9.inc','src/trt/nf_pe32_d3d9_r29.inc','src/trt/nf_pe32_d3d9_r31.inc','src/trt/nf_uwp_device_profile.h','src/trt/x86_bridge.cpp','src/trt/bridge_d3d9.cpp','src/trt/x86_cpu.h','src/trt/x86_exec.cpp','src/trt/x86_jit.cpp','src/trt/nf_run_budget.h']
+          # Export only the additional graphics dependencies required by the Stage43 audit.
+          mandatory=['nf_fixed_policy.h','nf_r49_indexed.hpp','nf_r49_stream_ring.hpp','nf_r50_frame_window.h']
+          optional=['shader_cache_util.h','launch_stage.h','swapchain.h','swapchain.cpp','ui.h','ui.cpp']
+          for name in mandatory+optional:
+              rel='src/host/'+name
+              if not (root/rel).is_file():
+                  assert name not in mandatory, rel
+                  print('OPTIONAL_ABSENT',rel)
+                  continue
+              names.append(rel)
+          assert len(names)==len(set(names))
           out=Path('SourceRecovery'); out.mkdir(); rows=[]
           for n in names:
               p=root/n; assert p.is_file() and p.resolve().is_relative_to(root) and not p.is_symlink(), n
@@ -156,14 +167,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: NativeFusion-R50-Stage41-source-recovery
+          name: NativeFusion-R50-Stage43-graphics-dependencies
           path: kit/SourceRecovery/
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NativeFusion-R50-Stage41-recovery-logs
+          name: NativeFusion-R50-Stage43-recovery-logs
           path: kit/Logs/
           if-no-files-found: ignore
           retention-days: 7
