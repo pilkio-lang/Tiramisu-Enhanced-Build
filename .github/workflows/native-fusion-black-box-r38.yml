@@ -1,4 +1,4 @@
-name: Native Fusion R50 - Stage25 HF2 UWP candidate
+name: Native Fusion R50 - Stage25 HF3 UWP candidate
 on:
   # Explicitly authorized R50 candidate generation; production untouched.
   push:
@@ -145,6 +145,7 @@ jobs:
           (cd r46-candidate && sha256sum -c SHA256SUMS)
           cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/reconcile-main-hf1.py" .
           echo '0f92ebe70ab6c4ca757b73409ef220b6109431f3bca42388fa05f4e0c8d653ce  reconcile-main-hf1.py' | sha256sum -c -
+          echo '4ac17bfffeaacbcf1908f7a7cef4d9884895e485f24a9a87b8f9001194aa2f06  test-display-modes.cpp' | sha256sum -c -
           python3 ci-hardening.py build-cloud.sh
           python3 -m py_compile fix-audio-abi.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py fix-runtime-parity.py
           sha256sum -c v14-patches.sha256 | tee Logs/v14-patch-integrity.log
