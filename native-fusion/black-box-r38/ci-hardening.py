@@ -2119,6 +2119,18 @@ once('phase=host\ncd "$SRC"\nbash third_party/build-fna-stack.sh', '''phase=fna
 cd "$SRC"
 bash third_party/build-fna-stack.sh 2>&1 | tee "$REPORT/fna-build.log"''')
 once('bash tools/build-host.sh out\nphase=package\nbash tools/pack.sh out --no-spoof', '''phase=offline-gate
+# HF4: R50 samples dispatch entries, not individual instructions. Preserve and strengthen the historical spin assertion.
+python3 - "$SRC/tests/test_x86_exec.cpp" <<'NF_HF4_PROFILE_FIXTURE'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1]);s=p.read_text()
+old=chr(10).join(['        CHECK(strstr(prof_log, "hot instructions:") != NULL &&','                  strstr(prof_log, "0x00010000") != NULL,','              "hottest individual instruction named");'])
+# Avoid matching the address in the earlier region line, and verify exact budget and unchanged guest PC.
+new=chr(10).join(['        CHECK(strstr(prof_log, "x86: hot dispatch entries: 0x00010000 100.0%" "'+chr(92)+'n") != NULL,','              "hottest dispatch entry named with all samples");','        CHECK(c.insn_count == 1200000 && c.regs.eip == 0x10000,','              "profile preserves the exact spin budget and guest PC");'])
+assert s.count(old)==1, 'unexpected historical profile assertion'
+p.write_text(s.replace(old,new,1))
+print('PASS HF4: profile fixture matches R50 dispatch-entry attribution')
+NF_HF4_PROFILE_FIXTURE
 env -u SKIP_PRECOMPILE bash -x tools/build-test.sh 2>&1 | tee "$REPORT/offline-gate.log"
 # HF2: the old standalone fixture has three stub symbols. Link the real freshly built library instead.
 python3 - "$ROOT/test-copy-reversed.cpp" "$BIN/test-copy-reversed-linked.cpp" <<'NF_R41_COPY_LINK'

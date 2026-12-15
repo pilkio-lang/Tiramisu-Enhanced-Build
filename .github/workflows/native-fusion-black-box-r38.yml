@@ -1,4 +1,4 @@
-name: Native Fusion R50 - Stage25 HF3 UWP candidate
+name: Native Fusion R50 - Stage25 HF4 UWP candidate
 on:
   # Explicitly authorized R50 candidate generation; production untouched.
   push:
@@ -68,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$CONSENT" == true ]] || { echo 'Consentement SDK requis'; exit 2; }
-          echo '988c991d723aada1f907aa2187d95b9990973ce9f995c9475dbb106ece837fa9  native-fusion/black-box-r38/ci-hardening.py' | sha256sum -c -
+          echo 'd6178cf7ebded816928982a0fd58888b96be714a203af9907ad88eb275288a83  native-fusion/black-box-r38/ci-hardening.py' | sha256sum -c -
           mkdir -p kit/Logs
           cd kit
           cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/kit.zip" kit.zip
