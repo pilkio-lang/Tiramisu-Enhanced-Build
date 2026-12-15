@@ -1,4 +1,4 @@
-name: Native Fusion R50 - Stage25 UWP candidate
+name: Native Fusion R50 - Stage25 HF1 UWP candidate
 on:
   # Explicitly authorized R50 candidate generation; production untouched.
   push:
@@ -68,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$CONSENT" == true ]] || { echo 'Consentement SDK requis'; exit 2; }
-          echo 'ce54900bb43ac6459d5e86a8b42fc9cacaaf7bd7bb65d4a224fac89273d0405d  native-fusion/black-box-r38/ci-hardening.py' | sha256sum -c -
+          echo '75e30daef949637608ea3616a39d9a4baad39159a909623c374182027d2176df  native-fusion/black-box-r38/ci-hardening.py' | sha256sum -c -
           mkdir -p kit/Logs
           cd kit
           cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/kit.zip" kit.zip
@@ -143,6 +143,8 @@ jobs:
           tar -xJf r46-candidate.tar.xz
           rm r46-candidate.tar.xz
           (cd r46-candidate && sha256sum -c SHA256SUMS)
+          cp "$GITHUB_WORKSPACE/native-fusion/black-box-r38/reconcile-main-hf1.py" .
+          echo '0f92ebe70ab6c4ca757b73409ef220b6109431f3bca42388fa05f4e0c8d653ce  reconcile-main-hf1.py' | sha256sum -c -
           python3 ci-hardening.py build-cloud.sh
           python3 -m py_compile fix-audio-abi.py check-package.py restore-source-links.py fix-path-test.py fix-pack-verification.py test-audio-abi.py test-graphics-deps.py fix-format-test.py fix-console-budget.py fix-display-modes.py fix-runtime-parity.py
           sha256sum -c v14-patches.sha256 | tee Logs/v14-patch-integrity.log

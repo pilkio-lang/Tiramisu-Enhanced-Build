@@ -1446,7 +1446,7 @@ with tarfile.open(fileobj=io.BytesIO(payload),mode="r:xz") as tar:
     assert all(m.isfile() for m in members), "transfer link or special file"
     tar.extractall(root,filter="data")
 NF_STAGE23_PREIMAGE_TRANSFER
-python3 "$ROOT/stage23-candidate/TOOLS/reconcile_preimages.py" "$SRC" "$ROOT/r50-candidate/REPORT/source-preimages.txt" "$REPORT/stage23-preimages.json" 2>&1 | tee "$REPORT/stage23-preimages.log"
+python3 "$ROOT/reconcile-main-hf1.py" prepare "$SRC" "$ROOT/r50-candidate/REPORT/source-preimages.txt" "$REPORT/stage23-preimages.json" "$ROOT/stage23-candidate/TOOLS/reconcile_preimages.py" 2>&1 | tee "$REPORT/stage23-preimages.log"
 bash "$ROOT/r50-candidate/CI/stage.sh" "$SRC" "$ROOT/check-package.py" 2>&1 | tee "$REPORT/r50-apply.log"
 python3 - "$ROOT" <<'NF_STAGE15_CANDIDATE_TRANSFER'
 import base64, hashlib, io, pathlib, sys, tarfile
@@ -2067,8 +2067,9 @@ with tarfile.open(fileobj=io.BytesIO(payload),mode="r:xz") as tar:
     tar.extractall(root,filter="data")
 NF_STAGE25_CANDIDATE_TRANSFER
 python3 "$ROOT/stage25-candidate/TOOLS/install_input.py" "$SRC" "$REPORT/stage22-source/source-postimages-stage22.txt" "$REPORT/stage25-source" 2>&1 | tee "$REPORT/stage25-source.log"
+python3 "$ROOT/reconcile-main-hf1.py" restore "$SRC" "$REPORT/stage25-source/source-postimages-stage25.txt" "$REPORT/hf1-source" "$ROOT/stage23-candidate/TOOLS/reconcile_preimages.py" 2>&1 | tee "$REPORT/hf1-source.log"
 python3 "$ROOT/stage17-candidate/TOOLS/derive_gate.py" "$ROOT/r50-candidate/CI/qualify.sh" "$ROOT/r50-candidate/CI/qualify-stage17.sh"
-(cd "$SRC" && sha256sum -c "$REPORT/stage25-source/source-postimages-stage25.txt")
+(cd "$SRC" && sha256sum -c "$REPORT/hf1-source/source-postimages-hf1.txt")
 cp "$ROOT/test_r44_profile_evidence.cpp" "$BIN/test_r44_profile_evidence.cpp"
 g++ -std=c++17 -Wall -Wextra -Werror -I "$SRC/src/host" "$BIN/test_r44_profile_evidence.cpp" -o "$BIN/nf-r44-profile"
 "$BIN/nf-r44-profile" 2>&1 | tee "$REPORT/r44-profile-evidence.log"
@@ -2156,13 +2157,13 @@ for stage in 05-console 06-indexed 07-index-ring; do
 done
 bash "$ROOT/r49-candidate/STAGES/01-core/qualify-host-audio-mock.sh" "$SRC" "$REPORT/r49-gate/audio" 2>&1 | tee "$REPORT/r49-audio.log"
 echo "PASS: R49 seven-stage qualification and experimental audio mock" | tee "$REPORT/r49-gate-status.txt"
-bash "$ROOT/r50-candidate/CI/qualify-stage17.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$REPORT/r50-gate" "$REPORT/stage25-source/source-postimages-stage25.txt" 2>&1 | tee "$REPORT/r50-gate.log"
-bash "$ROOT/stage17-candidate/CI/qualify-runtime.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$REPORT/stage17-runtime" "$REPORT/stage25-source/source-postimages-stage25.txt" 2>&1 | tee "$REPORT/stage17-runtime.log"
-bash "$ROOT/stage18-candidate/CI/qualify-input.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$REPORT/stage18-input" "$REPORT/stage25-source/source-postimages-stage25.txt" 2>&1 | tee "$REPORT/stage18-input.log"
-bash "$ROOT/stage20-candidate/CI/qualify-graphics.sh" "$SRC" "$REPORT/stage20-graphics" "$REPORT/stage25-source/source-postimages-stage25.txt" 2>&1 | tee "$REPORT/stage20-graphics.log"
-bash "$ROOT/stage21-candidate/CI/qualify-cpu.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$REPORT/stage21-cpu" "$REPORT/stage25-source/source-postimages-stage25.txt" 2>&1 | tee "$REPORT/stage21-cpu.log"
-bash "$ROOT/stage22-candidate/CI/qualify-register.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$REPORT/stage22-register" "$REPORT/stage25-source/source-postimages-stage25.txt" 2>&1 | tee "$REPORT/stage22-register.log"
-bash "$ROOT/stage25-candidate/CI/qualify-input.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$REPORT/stage25-input" "$REPORT/stage25-source/source-postimages-stage25.txt" 2>&1 | tee "$REPORT/stage25-input.log"
+bash "$ROOT/r50-candidate/CI/qualify-stage17.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$REPORT/r50-gate" "$REPORT/hf1-source/source-postimages-hf1.txt" 2>&1 | tee "$REPORT/r50-gate.log"
+bash "$ROOT/stage17-candidate/CI/qualify-runtime.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$REPORT/stage17-runtime" "$REPORT/hf1-source/source-postimages-hf1.txt" 2>&1 | tee "$REPORT/stage17-runtime.log"
+bash "$ROOT/stage18-candidate/CI/qualify-input.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$REPORT/stage18-input" "$REPORT/hf1-source/source-postimages-hf1.txt" 2>&1 | tee "$REPORT/stage18-input.log"
+bash "$ROOT/stage20-candidate/CI/qualify-graphics.sh" "$SRC" "$REPORT/stage20-graphics" "$REPORT/hf1-source/source-postimages-hf1.txt" 2>&1 | tee "$REPORT/stage20-graphics.log"
+bash "$ROOT/stage21-candidate/CI/qualify-cpu.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$REPORT/stage21-cpu" "$REPORT/hf1-source/source-postimages-hf1.txt" 2>&1 | tee "$REPORT/stage21-cpu.log"
+bash "$ROOT/stage22-candidate/CI/qualify-register.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$REPORT/stage22-register" "$REPORT/hf1-source/source-postimages-hf1.txt" 2>&1 | tee "$REPORT/stage22-register.log"
+bash "$ROOT/stage25-candidate/CI/qualify-input.sh" "$SRC" "$SRC/tests/out/libtrt.a" "$REPORT/stage25-input" "$REPORT/hf1-source/source-postimages-hf1.txt" 2>&1 | tee "$REPORT/stage25-input.log"
 echo "PASS: full upstream offline gate" | tee "$REPORT/offline-gate-status.txt"
 phase=host
 # The complete gate succeeded in this very run; avoid a redundant second execution.
