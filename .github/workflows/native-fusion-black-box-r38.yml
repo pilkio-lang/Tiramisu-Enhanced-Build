@@ -1,9 +1,9 @@
-name: Native Fusion R50 - Stage25 UWP candidate
+name: Native Fusion R50 HF1 - source diagnostic only
 on:
   # Explicitly authorized R50 candidate generation; production untouched.
   push:
     branches:
-      - native-fusion-r50-stage25-candidate
+      - native-fusion-r50-hf1-source-diagnostic
   workflow_dispatch:
     inputs:
       accept_sdk:
@@ -14,11 +14,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: native-fusion-r50-stage25-candidate
+  group: native-fusion-r50-hf1-source-diagnostic
   cancel-in-progress: true
 jobs:
   fixed-warp:
-    if: ${{ github.ref == 'refs/heads/native-fusion-r50-stage25-candidate' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.accept_sdk == true)) }}
+    if: ${{ github.ref == 'refs/heads/native-fusion-r50-hf1-source-diagnostic' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.accept_sdk == true)) }}
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
@@ -64,7 +64,7 @@ jobs:
           persist-credentials: false
       - name: Reconstituer le kit R38
         env:
-          CONSENT: ${{ github.ref == 'refs/heads/native-fusion-r50-stage25-candidate' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.accept_sdk == true)) }}
+          CONSENT: ${{ github.ref == 'refs/heads/native-fusion-r50-hf1-source-diagnostic' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.accept_sdk == true)) }}
         run: |
           set -euo pipefail
           [[ "$CONSENT" == true ]] || { echo 'Consentement SDK requis'; exit 2; }
@@ -176,25 +176,22 @@ jobs:
       - name: Qualifier puis compiler, signer et verifier
         env:
           NF_ACCEPT_SDK: '1'
-          NF_BUILD_UWP: '1'
+          NF_BUILD_UWP: '0'
         run: |
           cd kit
           bash build-cloud.sh base.zip
-      - uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: NativeFusion-BlackBox-R50-Stage25-candidate
-          path: |
-            kit/Output/NativeFusion-BlackBox-R38.msix
-            kit/Output/dev.cer
-            kit/Output/SHA256SUMS.txt
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
+      - name: Exporter uniquement main.cpp si empreinte connue
+        if: failure()
+        run: |
+          set -euo pipefail
+          src=kit/.build/source/Tiramisu-0.2.52.0/src/host/main.cpp
+          test -f "$src"
+          echo 'fcedeba336f3266bb887c72c1a26fad98f7dc347a23a8e0cd03fdaa70affb7ed  '"$src" | sha256sum -c -
+          cp "$src" kit/Logs/r49-main-preimage.cpp
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NativeFusion-R50-Stage25-build-logs
+          name: NativeFusion-R50-HF1-source-diagnostic
           path: kit/Logs/
           if-no-files-found: ignore
           retention-days: 7
