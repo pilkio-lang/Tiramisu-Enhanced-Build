@@ -2,7 +2,7 @@ name: Native Fusion D1X Desktop Lab
 on:
   push:
     branches: [native-fusion-desktop-d1x]
-    paths: [NativeFusion-D1X-source.zip]
+    paths: [NativeFusion-D1X-source.zip, CI/apply_hf1.py, .github/workflows/native-fusion-desktop-d1x.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +15,9 @@ jobs:
       - name: Verify and unpack source-only package
         shell: cmd
         run: python -B CI\unpack.py NativeFusion-D1X-source.zip "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop build correction HF1
+        shell: cmd
+        run: python -B CI\apply_hf1.py "%RUNNER_TEMP%\nf-d1x-source"
       - name: Compile native host and run WARP guest and replay qualification
         shell: cmd
         run: |
