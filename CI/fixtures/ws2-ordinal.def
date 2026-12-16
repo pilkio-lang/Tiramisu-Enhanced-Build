@@ -1,0 +1,8 @@
+LIBRARY WS2_32.dll
+EXPORTS
+ WSAStartup @115 NONAME
+ WSACleanup @116 NONAME
+ socket @23 NONAME
+ closesocket @3 NONAME
+ htons @9 NONAME
+ WSAGetLastError @111 NONAME
