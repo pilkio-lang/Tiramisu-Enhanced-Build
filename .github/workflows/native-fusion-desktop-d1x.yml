@@ -1,0 +1,48 @@
+name: Native Fusion D1X Desktop Lab
+on:
+  push:
+    branches: [native-fusion-desktop-d1x]
+    paths: [NativeFusion-D1X-source.zip]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-warp:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and unpack source-only package
+        shell: cmd
+        run: python -B CI\unpack.py NativeFusion-D1X-source.zip "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Compile native host and run WARP guest and replay qualification
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          if not defined VSROOT exit /b 2
+          call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64
+          if errorlevel 1 exit /b 2
+          cd /d "%RUNNER_TEMP%\nf-d1x-source"
+          python -B TOOLS\qualify_desktop.py "%RUNNER_TEMP%\nf-d1x-result" --warp-only
+      - name: Collect diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D1X-Windows-diagnostics
+          path: ${{ runner.temp }}/nf-d1x-result/NF-D1W-RESULT.zip
+          if-no-files-found: warn
+      - name: Collect WARP-qualified candidate, not physical GPU qualification
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D1X-desktop-candidate
+          path: |
+            ${{ runner.temp }}/nf-d1x-result/candidate/build/NativeFusion.Desktop.exe
+            ${{ runner.temp }}/nf-d1x-result/candidate/build/NF-D1W-Backend.exe
+            ${{ runner.temp }}/nf-d1x-result/candidate/desktop-build.sha256
+            ${{ runner.temp }}/nf-d1x-result/RESULT.json
+            ${{ runner.temp }}/nf-d1x-source/LICENSE
+            ${{ runner.temp }}/nf-d1x-source/THIRD-PARTY.md
+            ${{ runner.temp }}/nf-d1x-source/THIRD_PARTY_NOTICES.md
+            ${{ runner.temp }}/nf-d1x-source/THIRD_PARTY_NOTICES_D1T.md
+          if-no-files-found: error
