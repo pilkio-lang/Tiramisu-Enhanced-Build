@@ -2,7 +2,7 @@ name: Native Fusion D1X Desktop Lab
 on:
   push:
     branches: [native-fusion-desktop-d1x]
-    paths: [NativeFusion-D1X-source.zip, CI/apply_hf1.py, CI/apply_hf2.py, CI/apply_hf3.py, .github/workflows/native-fusion-desktop-d1x.yml]
+    paths: [NativeFusion-D1X-source.zip, CI/apply_hf1.py, CI/apply_hf2.py, CI/apply_hf3.py, CI/apply_hf4.py, .github/workflows/native-fusion-desktop-d1x.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,9 @@ jobs:
       - name: Apply pinned Desktop linkage correction HF3
         shell: cmd
         run: python -B CI\apply_hf3.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop memory diagnostic HF4
+        shell: cmd
+        run: python -B CI\apply_hf4.py "%RUNNER_TEMP%\nf-d1x-source"
       - name: Compile native host and run WARP guest and replay qualification
         shell: cmd
         run: |
