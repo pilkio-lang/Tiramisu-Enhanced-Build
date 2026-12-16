@@ -1,0 +1,85 @@
+name: Native Fusion D1ZA Desktop Lab
+on:
+  push:
+    branches: [native-fusion-desktop-d1x]
+    paths: [NativeFusion-D1ZA-delta.zip]
+permissions:
+  contents: read
+jobs:
+  windows-warp:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and unpack source-only package
+        shell: cmd
+        run: python -B CI\unpack.py NativeFusion-D1X-source.zip "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop build correction HF1
+        shell: cmd
+        run: python -B CI\apply_hf1.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop build correction HF2
+        shell: cmd
+        run: python -B CI\apply_hf2.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop linkage correction HF3
+        shell: cmd
+        run: python -B CI\apply_hf3.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop memory diagnostic HF4
+        shell: cmd
+        run: python -B CI\apply_hf4.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop Winsock correction D1Y
+        shell: cmd
+        run: python -B CI\apply_d1y.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Verify and install D1ZA delta
+        shell: cmd
+        run: python -B CI\unpack_d1za.py NativeFusion-D1ZA-delta.zip "%RUNNER_TEMP%\nf-d1za-delta" "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Compile native host and run WARP guest and replay qualification
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          if not defined VSROOT exit /b 2
+          call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64
+          if errorlevel 1 exit /b 2
+          cd /d "%RUNNER_TEMP%\nf-d1x-source"
+          python -B TOOLS\qualify_desktop.py "%RUNNER_TEMP%\nf-d1x-result" --warp-only
+      - name: D1Y original PE32 Winsock lifecycle qualification
+        shell: cmd
+        run: python -B CI\qualify_d1y.py "%RUNNER_TEMP%\nf-d1x-result\candidate\build\NativeFusion.Desktop.exe" "%RUNNER_TEMP%\nf-d1y-winsock"
+      - name: D1ZA PE32 Winsock regression qualification
+        shell: cmd
+        run: python -B "%RUNNER_TEMP%\nf-d1za-delta\TESTS\qualify_d1z.py" "%RUNNER_TEMP%\nf-d1x-result\candidate\build\NativeFusion.Desktop.exe" "%RUNNER_TEMP%\nf-d1za-winsock"
+      - name: Collect D1ZA regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D1ZA-Winsock-diagnostics
+          path: ${{ runner.temp }}/nf-d1za-winsock/D1Z-Winsock-diagnostics.zip
+          if-no-files-found: warn
+      - name: Collect D1Y lifecycle evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D1Y-Winsock-diagnostics
+          path: ${{ runner.temp }}/nf-d1y-winsock/D1Y-winsock-diagnostics.zip
+          if-no-files-found: warn
+      - name: Collect diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D1ZA-Windows-diagnostics
+          path: ${{ runner.temp }}/nf-d1x-result/NF-D1W-RESULT.zip
+          if-no-files-found: warn
+      - name: Collect WARP-qualified candidate, not physical GPU qualification
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D1ZA-desktop-candidate
+          path: |
+            ${{ runner.temp }}/nf-d1x-result/candidate/build/NativeFusion.Desktop.exe
+            ${{ runner.temp }}/nf-d1x-result/candidate/build/NF-D1W-Backend.exe
+            ${{ runner.temp }}/nf-d1x-result/candidate/desktop-build.sha256
+            ${{ runner.temp }}/nf-d1x-result/RESULT.json
+            ${{ runner.temp }}/nf-d1x-source/LICENSE
+            ${{ runner.temp }}/nf-d1x-source/THIRD-PARTY.md
+            ${{ runner.temp }}/nf-d1x-source/THIRD_PARTY_NOTICES.md
+            ${{ runner.temp }}/nf-d1x-source/THIRD_PARTY_NOTICES_D1T.md
+          if-no-files-found: error
