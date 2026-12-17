@@ -2,7 +2,7 @@ name: Native Fusion D2H Desktop Lab
 on:
   push:
     branches: [native-fusion-desktop-d1x]
-    paths: [CI/apply_d2h.py, 'CI/d2h_payload/**', .github/workflows/native-fusion-desktop-d2h.yml]
+    paths: [CI/apply_d2h.py, CI/apply_d2h_hf1.py, 'CI/d2h_payload/**', .github/workflows/native-fusion-desktop-d2h.yml]
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,7 @@ jobs:
       - name: Verify byte-exact D2A through D2H installer checkout
         shell: cmd
         run: |
-          python -B -c "from pathlib import Path; import hashlib; expected={'CI/apply_d2a.py':'f39bd91fa0e5f1ed1dde68ec21a73d16c7224fa23f5bf3916cdc8f59215b2ec8','CI/apply_d2b.py':'03e17f82f5ee71475039fb032c5aa8f8bf589d42dfdd4b7d6e5348bf216da4dd','CI/apply_d2c.py':'854dc485ed9571dd2e9ec0e32363b39407c8afc30775d8e881d24bf85820589e','CI/apply_d2d.py':'76a21fa7b03645616cd1c23bb35aaa9e16478cd57b0976674910f543c5ac0d24','CI/apply_d2e.py':'d89809a79b05a0a7f603a42e50d1bd110eb28c0d0e25a4d826262f9c3a55b587','CI/apply_d2f.py':'e3a61738ec8bd5629fd0838928c609da740c91d7dce7910f37c7b9f0da160a5d','CI/apply_d2g.py':'97e029e7244547ec7f5003881f99a1bfeb793efcd63c2a3293d176ca346cca23','CI/apply_d2h.py':'87aff6c7df277a6e01b2f558501bfc4fbfbcdbda2b7d6aac854dab75fc21cb02'}; actual={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in expected}; print('D2H_CHECKOUT_SHA256',actual); raise SystemExit(0 if actual==expected else 1)"
+          python -B -c "from pathlib import Path; import hashlib; expected={'CI/apply_d2a.py':'f39bd91fa0e5f1ed1dde68ec21a73d16c7224fa23f5bf3916cdc8f59215b2ec8','CI/apply_d2b.py':'03e17f82f5ee71475039fb032c5aa8f8bf589d42dfdd4b7d6e5348bf216da4dd','CI/apply_d2c.py':'854dc485ed9571dd2e9ec0e32363b39407c8afc30775d8e881d24bf85820589e','CI/apply_d2d.py':'76a21fa7b03645616cd1c23bb35aaa9e16478cd57b0976674910f543c5ac0d24','CI/apply_d2e.py':'d89809a79b05a0a7f603a42e50d1bd110eb28c0d0e25a4d826262f9c3a55b587','CI/apply_d2f.py':'e3a61738ec8bd5629fd0838928c609da740c91d7dce7910f37c7b9f0da160a5d','CI/apply_d2g.py':'97e029e7244547ec7f5003881f99a1bfeb793efcd63c2a3293d176ca346cca23','CI/apply_d2h.py':'87aff6c7df277a6e01b2f558501bfc4fbfbcdbda2b7d6aac854dab75fc21cb02','CI/apply_d2h_hf1.py':'7881dbb61a2c4ff305a812b3e3e66afcc3fa3e68d67641399f40a42e85f641fd'}; actual={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in expected}; print('D2H_CHECKOUT_SHA256',actual); raise SystemExit(0 if actual==expected else 1)"
       - name: Verify and unpack source-only package
         shell: cmd
         run: python -B CI\unpack.py NativeFusion-D1X-source.zip "%RUNNER_TEMP%\nf-d1x-source"
@@ -60,6 +60,9 @@ jobs:
       - name: Apply exact D2H six-phase cumulative overlay
         shell: cmd
         run: python -B CI\apply_d2h.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: D2H HF1 Windows SDK and qualification telemetry linkage
+        shell: cmd
+        run: python -B CI\apply_d2h_hf1.py "%RUNNER_TEMP%\nf-d1x-source"
       - name: Compile native host and run WARP guest and replay qualification
         shell: cmd
         run: |
