@@ -330,6 +330,9 @@ def install(root):
  # on every host before D1Z and D2A check their exact source preimages.
  if prep.count('p.write_text(s)')!=5:raise RuntimeError('D2A newline adapter anchor mismatch')
  prep=prep.replace('p.write_text(s)',"p.write_bytes(s.encode('utf-8'))")
+ # A UTF-8 write is only deterministic if the input is decoded as UTF-8 too.
+ if prep.count('.read_text()')!=7:raise RuntimeError('D2A encoding adapter anchor mismatch')
+ prep=prep.replace('.read_text()',".read_text(encoding='utf-8')")
  prep=once(prep,"(out/'desktop-source.sha256').write_text(''.join(rows))","(out/'desktop-source.sha256').write_bytes(''.join(rows).encode('utf-8'))")
  prep=once(prep," import subprocess,sys;subprocess.run([sys.executable,'-B',ROOT/'D1Z_OVERLAY/apply_prepared.py',out],check=True)"," import subprocess,sys;subprocess.run([sys.executable,'-B',ROOT/'D1Z_OVERLAY/apply_prepared.py',out],check=True)\n subprocess.run([sys.executable,'-B',ROOT/'D2A_OVERLAY/apply_d2a.py','--prepared',out],check=True)")
  check=(root/'TOOLS/check_prepared.py').read_text(encoding='utf-8')
