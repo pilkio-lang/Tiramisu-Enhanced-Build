@@ -11,6 +11,10 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: Verify byte-exact D2A and D2B installer checkout
+        shell: cmd
+        run: |
+          python -B -c "from pathlib import Path; import hashlib; expected={'CI/apply_d2a.py':'f39bd91fa0e5f1ed1dde68ec21a73d16c7224fa23f5bf3916cdc8f59215b2ec8','CI/apply_d2b.py':'03e17f82f5ee71475039fb032c5aa8f8bf589d42dfdd4b7d6e5348bf216da4dd'}; actual={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in expected}; print('D2B_CHECKOUT_SHA256',actual); raise SystemExit(0 if actual==expected else 1)"
       - name: Verify and unpack source-only package
         shell: cmd
         run: python -B CI\unpack.py NativeFusion-D1X-source.zip "%RUNNER_TEMP%\nf-d1x-source"
