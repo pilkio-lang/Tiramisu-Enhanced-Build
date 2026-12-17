@@ -311,6 +311,13 @@ def apply_prepared(root,package):
  print('D2A_PREPARED_PASS 557 runtime + 44 dependency pins; 7 reviewed modifications')
 def install(root):
  m=root/'SHA256SUMS';raw=m.read_bytes()
+ # WindowsPath sorts the seven D1Z overlay entries case-insensitively.
+ # Accept only the independently reconstructed exact Windows ordering, then
+ # verify all 656 original file hashes before using canonical POSIX order.
+ if sha(raw)== '18f715150ec720769eb1ee6a7db631ef726a27b70b57159b5c1d9768f316194b':
+  manifest(root,raw,656)
+  lines=raw.decode('utf-8').splitlines(keepends=True)
+  raw=''.join(lines[:-7]+sorted(lines[-7:],key=lambda line:line.split('  ',1)[1])).encode('utf-8')
  if sha(raw)!=DATA['package_before']:raise RuntimeError('D2A requires exact D1ZA-R2 package')
  rows=manifest(root,raw,656)
  if (root/'D2A_OVERLAY').exists():raise RuntimeError('D2A overlay already present')
@@ -319,6 +326,11 @@ def install(root):
  mojopost=patched_manifest(mojo)
  if sha(mojopost)!=DATA['mojo_after']:raise RuntimeError('D2A dependency postimage mismatch')
  prep=(root/'TOOLS/prepare_sources.py').read_text(encoding='utf-8')
+ # Historical text writes were platform-dependent. Generate the same LF bytes
+ # on every host before D1Z and D2A check their exact source preimages.
+ if prep.count('p.write_text(s)')!=5:raise RuntimeError('D2A newline adapter anchor mismatch')
+ prep=prep.replace('p.write_text(s)',"p.write_bytes(s.encode('utf-8'))")
+ prep=once(prep,"(out/'desktop-source.sha256').write_text(''.join(rows))","(out/'desktop-source.sha256').write_bytes(''.join(rows).encode('utf-8'))")
  prep=once(prep," import subprocess,sys;subprocess.run([sys.executable,'-B',ROOT/'D1Z_OVERLAY/apply_prepared.py',out],check=True)"," import subprocess,sys;subprocess.run([sys.executable,'-B',ROOT/'D1Z_OVERLAY/apply_prepared.py',out],check=True)\n subprocess.run([sys.executable,'-B',ROOT/'D2A_OVERLAY/apply_d2a.py','--prepared',out],check=True)")
  check=(root/'TOOLS/check_prepared.py').read_text(encoding='utf-8')
  check=once(check,'import sys','import sys,hashlib')
