@@ -1,0 +1,94 @@
+name: Native Fusion D2I HF2-R2 source recovery (no builds)
+on:
+  push:
+    branches: [native-fusion-d2i-source-recovery]
+    paths: [.github/workflows/native-fusion-d2i-source-recovery.yml]
+permissions:
+  contents: read
+jobs:
+  source-recovery:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6ba9721bec4de830806ead2dc0c868f6558f141c
+          persist-credentials: false
+      - name: Verify byte-exact D2A through D2H installer checkout
+        shell: cmd
+        run: |
+          python -B -c "from pathlib import Path; import hashlib; expected={'CI/apply_d2a.py':'f39bd91fa0e5f1ed1dde68ec21a73d16c7224fa23f5bf3916cdc8f59215b2ec8','CI/apply_d2b.py':'03e17f82f5ee71475039fb032c5aa8f8bf589d42dfdd4b7d6e5348bf216da4dd','CI/apply_d2c.py':'854dc485ed9571dd2e9ec0e32363b39407c8afc30775d8e881d24bf85820589e','CI/apply_d2d.py':'76a21fa7b03645616cd1c23bb35aaa9e16478cd57b0976674910f543c5ac0d24','CI/apply_d2e.py':'d89809a79b05a0a7f603a42e50d1bd110eb28c0d0e25a4d826262f9c3a55b587','CI/apply_d2f.py':'e3a61738ec8bd5629fd0838928c609da740c91d7dce7910f37c7b9f0da160a5d','CI/apply_d2g.py':'97e029e7244547ec7f5003881f99a1bfeb793efcd63c2a3293d176ca346cca23','CI/apply_d2h.py':'87aff6c7df277a6e01b2f558501bfc4fbfbcdbda2b7d6aac854dab75fc21cb02','CI/apply_d2h_hf1.py':'7881dbb61a2c4ff305a812b3e3e66afcc3fa3e68d67641399f40a42e85f641fd','CI/apply_d2h_hf2.py':'17bde07ff867c85b60f34e211d9362dbaff0dac64d46436636e90714fb28fe73','CI/apply_d2h_hf2_r2.py':'117e1986c515314c7c503777029ed9dab4c1ecc8fc37eae8592ece61fa5291af'}; actual={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in expected}; print('D2H_CHECKOUT_SHA256',actual); raise SystemExit(0 if actual==expected else 1)"
+      - name: Verify and unpack source-only package
+        shell: cmd
+        run: python -B CI\unpack.py NativeFusion-D1X-source.zip "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop build correction HF1
+        shell: cmd
+        run: python -B CI\apply_hf1.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop build correction HF2
+        shell: cmd
+        run: python -B CI\apply_hf2.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop linkage correction HF3
+        shell: cmd
+        run: python -B CI\apply_hf3.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop memory diagnostic HF4
+        shell: cmd
+        run: python -B CI\apply_hf4.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop Winsock correction D1Y
+        shell: cmd
+        run: python -B CI\apply_d1y.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Verify and install D1ZA delta
+        shell: cmd
+        run: python -B CI\unpack_d1za.py NativeFusion-D1ZA-delta.zip "%RUNNER_TEMP%\nf-d1za-delta" "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2A shader and texture-stage overlay
+        shell: cmd
+        run: python -B CI\apply_d2a.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2B DirectInput parity overlay
+        shell: cmd
+        run: python -B CI\apply_d2b.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2C R44 Desktop language profile overlay
+        shell: cmd
+        run: python -B CI\apply_d2c.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2D resource and upload overlay
+        shell: cmd
+        run: python -B CI\apply_d2d.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2E CTAB and lighting route overlay
+        shell: cmd
+        run: python -B CI\apply_d2e.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2F COM fast dispatch overlay
+        shell: cmd
+        run: python -B CI\apply_d2f.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2G revision-aware geometry reuse overlay
+        shell: cmd
+        run: python -B CI\apply_d2g.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2H six-phase cumulative overlay
+        shell: cmd
+        run: python -B CI\apply_d2h.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: D2H HF1 Windows SDK and qualification telemetry linkage
+        shell: cmd
+        run: python -B CI\apply_d2h_hf1.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2H HF2 four-phase recovery and block execution overlay
+        shell: cmd
+        run: python -B CI\apply_d2h_hf2.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: HF2 R2 isolate guest and state directories for qualification
+        shell: cmd
+        run: python -B CI\apply_d2h_hf2_r2.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Prepare exact Desktop runtime without compiling
+        shell: cmd
+        run: |
+          cd /d "%RUNNER_TEMP%\nf-d1x-source"
+          python -B TOOLS\build_desktop.py "%RUNNER_TEMP%\nf-d2i-recovery" --prepare-only
+      - name: Verify recovered manifests and export source-only archives
+        shell: cmd
+        run: |
+          python -B -c "import os,hashlib,shutil; from pathlib import Path; t=Path(os.environ['RUNNER_TEMP']); p=t/'nf-d1x-source'; r=t/'nf-d2i-recovery'; s=r/'source'; sha=lambda x:hashlib.sha256(x.read_bytes()).hexdigest(); checks=[(p/'SHA256SUMS',723,'99ebbbab8652ffb0f8d524b77cd55571bdb9b7c2565103228f2c2d217bf88149',p),(s/'desktop-source.sha256',561,'ab87ffb7a366a786cbd54ee5568c884e3601234581c476bc610539e40379908c',s),(p/'D2E_OVERLAY/d2e-mojo-post.sha256',44,'7f6fb9fee371a09829696014a8add1c5c83fc5121eb85bb8a45ae61c1ea44cd5',s)]; verify=lambda m,n,h,root:sha(m)==h and len(m.read_text().splitlines())==n and all((root/name).is_file() and not (root/name).is_symlink() and sha(root/name)==digest for digest,name in (line.split('  ',1) for line in m.read_text().splitlines())); assert all(verify(*c) for c in checks), 'source recovery manifest mismatch'; assert not (r/'build').exists(), 'unexpected build directory'; shutil.make_archive(str(t/'NF-HF2-R2-package'),'zip',root_dir=p); shutil.make_archive(str(t/'NF-HF2-R2-prepared'),'zip',root_dir=s); print('HF2_R2_SOURCE_RECOVERY_PASS',sha(t/'NF-HF2-R2-package.zip'),sha(t/'NF-HF2-R2-prepared.zip'))"
+      - name: Upload source-only recovery
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D2I-HF2-R2-source-recovery
+          path: |
+            ${{ runner.temp }}/NF-HF2-R2-package.zip
+            ${{ runner.temp }}/NF-HF2-R2-prepared.zip
+            ${{ runner.temp }}/nf-d2i-recovery/prepare.log
+            ${{ runner.temp }}/nf-d2i-recovery/integrity.log
+          if-no-files-found: error
+          retention-days: 7
