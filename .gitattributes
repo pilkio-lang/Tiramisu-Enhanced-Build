@@ -5,3 +5,5 @@ CI/apply_d2d.py text eol=lf
 CI/apply_d2e.py text eol=lf
 CI/apply_d2f.py text eol=lf
 CI/apply_d2g.py text eol=lf
+CI/apply_d2h.py text eol=lf
+CI/d2h_payload/*.txt text eol=lf

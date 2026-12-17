@@ -1,0 +1,212 @@
+name: Native Fusion D2H Desktop Lab
+on:
+  push:
+    branches: [native-fusion-desktop-d1x]
+    paths: [CI/apply_d2h.py, 'CI/d2h_payload/**', .github/workflows/native-fusion-desktop-d2h.yml]
+permissions:
+  contents: read
+jobs:
+  windows-warp:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify byte-exact D2A through D2H installer checkout
+        shell: cmd
+        run: |
+          python -B -c "from pathlib import Path; import hashlib; expected={'CI/apply_d2a.py':'f39bd91fa0e5f1ed1dde68ec21a73d16c7224fa23f5bf3916cdc8f59215b2ec8','CI/apply_d2b.py':'03e17f82f5ee71475039fb032c5aa8f8bf589d42dfdd4b7d6e5348bf216da4dd','CI/apply_d2c.py':'854dc485ed9571dd2e9ec0e32363b39407c8afc30775d8e881d24bf85820589e','CI/apply_d2d.py':'76a21fa7b03645616cd1c23bb35aaa9e16478cd57b0976674910f543c5ac0d24','CI/apply_d2e.py':'d89809a79b05a0a7f603a42e50d1bd110eb28c0d0e25a4d826262f9c3a55b587','CI/apply_d2f.py':'e3a61738ec8bd5629fd0838928c609da740c91d7dce7910f37c7b9f0da160a5d','CI/apply_d2g.py':'97e029e7244547ec7f5003881f99a1bfeb793efcd63c2a3293d176ca346cca23','CI/apply_d2h.py':'87aff6c7df277a6e01b2f558501bfc4fbfbcdbda2b7d6aac854dab75fc21cb02'}; actual={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in expected}; print('D2H_CHECKOUT_SHA256',actual); raise SystemExit(0 if actual==expected else 1)"
+      - name: Verify and unpack source-only package
+        shell: cmd
+        run: python -B CI\unpack.py NativeFusion-D1X-source.zip "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop build correction HF1
+        shell: cmd
+        run: python -B CI\apply_hf1.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop build correction HF2
+        shell: cmd
+        run: python -B CI\apply_hf2.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop linkage correction HF3
+        shell: cmd
+        run: python -B CI\apply_hf3.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop memory diagnostic HF4
+        shell: cmd
+        run: python -B CI\apply_hf4.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply pinned Desktop Winsock correction D1Y
+        shell: cmd
+        run: python -B CI\apply_d1y.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Verify and install D1ZA delta
+        shell: cmd
+        run: python -B CI\unpack_d1za.py NativeFusion-D1ZA-delta.zip "%RUNNER_TEMP%\nf-d1za-delta" "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2A shader and texture-stage overlay
+        shell: cmd
+        run: python -B CI\apply_d2a.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2B DirectInput parity overlay
+        shell: cmd
+        run: python -B CI\apply_d2b.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2C R44 Desktop language profile overlay
+        shell: cmd
+        run: python -B CI\apply_d2c.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2D resource and upload overlay
+        shell: cmd
+        run: python -B CI\apply_d2d.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2E CTAB and lighting route overlay
+        shell: cmd
+        run: python -B CI\apply_d2e.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2F COM fast dispatch overlay
+        shell: cmd
+        run: python -B CI\apply_d2f.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2G revision-aware geometry reuse overlay
+        shell: cmd
+        run: python -B CI\apply_d2g.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Apply exact D2H six-phase cumulative overlay
+        shell: cmd
+        run: python -B CI\apply_d2h.py "%RUNNER_TEMP%\nf-d1x-source"
+      - name: Compile native host and run WARP guest and replay qualification
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          if not defined VSROOT exit /b 2
+          call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64
+          if errorlevel 1 exit /b 2
+          cd /d "%RUNNER_TEMP%\nf-d1x-source"
+          python -B TOOLS\qualify_desktop.py "%RUNNER_TEMP%\nf-d1x-result" --warp-only
+      - name: D1Y original PE32 Winsock lifecycle qualification
+        shell: cmd
+        run: python -B CI\qualify_d1y.py "%RUNNER_TEMP%\nf-d1x-result\candidate\build\NativeFusion.Desktop.exe" "%RUNNER_TEMP%\nf-d1y-winsock"
+      - name: D1ZA PE32 Winsock regression qualification
+        shell: cmd
+        run: python -B "%RUNNER_TEMP%\nf-d1za-delta\TESTS\qualify_d1z.py" "%RUNNER_TEMP%\nf-d1x-result\candidate\build\NativeFusion.Desktop.exe" "%RUNNER_TEMP%\nf-d1za-winsock"
+      - name: D2A HLSL compiler and native WARP shader pixel gate
+        shell: cmd
+        run: |
+          "%RUNNER_TEMP%\nf-d1x-result\candidate\build\NF-D2A-ShaderGate.exe" > "%RUNNER_TEMP%\nf-d2a-shader.log" 2>&1
+          set "GATE_RC=%ERRORLEVEL%"
+          type "%RUNNER_TEMP%\nf-d2a-shader.log"
+          exit /b %GATE_RC%
+      - name: D2A PE32 texture-stage StateBlock and WARP qualification
+        shell: cmd
+        run: python -B "%RUNNER_TEMP%\nf-d1x-source\D2A_OVERLAY\qualify_d2a_state.py" "%RUNNER_TEMP%\nf-d1x-result\candidate\build\NativeFusion.Desktop.exe" "%RUNNER_TEMP%\nf-d2a-state"
+      - name: D2B PE32 DirectInput provider parity gate
+        shell: cmd
+        run: python -B "%RUNNER_TEMP%\nf-d1x-source\D2B_OVERLAY\qualify_d2b.py" "%RUNNER_TEMP%\nf-d1x-result\candidate\build\NativeFusion.Desktop.exe" "%RUNNER_TEMP%\nf-d2b-parity"
+      - name: D2C PE32 locale, virtual registry and media file-open gate
+        shell: cmd
+        run: python -B "%RUNNER_TEMP%\nf-d1x-source\D2C_OVERLAY\qualify_d2c.py" "%RUNNER_TEMP%\nf-d1x-result\candidate\build\NativeFusion.Desktop.exe" "%RUNNER_TEMP%\nf-d2c-language"
+      - name: D2D PE32 resource lifecycle and WARP upload parity gate
+        shell: cmd
+        run: python -B "%RUNNER_TEMP%\nf-d1x-source\D2D_OVERLAY\qualify_d2d.py" "%RUNNER_TEMP%\nf-d1x-result\candidate\build\NativeFusion.Desktop.exe" "%RUNNER_TEMP%\nf-d2d-resource"
+      - name: D2E CTAB metadata translation and native WARP shader creation
+        shell: cmd
+        run: |
+          "%RUNNER_TEMP%\nf-d1x-result\candidate\build\NF-D2E-CTABGate.exe" > "%RUNNER_TEMP%\nf-d2e-ctab.log" 2>&1
+          set "GATE_RC=%ERRORLEVEL%"
+          type "%RUNNER_TEMP%\nf-d2e-ctab.log"
+          exit /b %GATE_RC%
+      - name: D2E fixed lighting route contract
+        shell: cmd
+        run: |
+          "%RUNNER_TEMP%\nf-d1x-result\candidate\build\NF-D2E-RouteGate.exe" > "%RUNNER_TEMP%\nf-d2e-route.log" 2>&1
+          set "GATE_RC=%ERRORLEVEL%"
+          type "%RUNNER_TEMP%\nf-d2e-route.log"
+          exit /b %GATE_RC%
+      - name: D2F PE32 graphics dispatch performance gate
+        shell: cmd
+        run: python -B "%RUNNER_TEMP%\nf-d1x-source\D2F_OVERLAY\qualify_d2f.py" "%RUNNER_TEMP%\nf-d1x-result\candidate\build\NativeFusion.Desktop.exe" "%RUNNER_TEMP%\nf-d2f-performance"
+      - name: D2G geometry equality mutation and WARP qualification
+        shell: cmd
+        run: |
+          "%RUNNER_TEMP%\nf-d1x-result\candidate\build\NF-D2G-GeometryGate.exe" > "%RUNNER_TEMP%\nf-d2g-geometry.log" 2>&1
+          set "GATE_RC=%ERRORLEVEL%"
+          type "%RUNNER_TEMP%\nf-d2g-geometry.log"
+          if not "%GATE_RC%"=="0" exit /b %GATE_RC%
+          findstr /x /c:"D2G_GEOMETRY_WARP_GATE PASS" "%RUNNER_TEMP%\nf-d1x-result\backend-warp.log"
+      - name: Collect D2G geometry diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D2H-geometry-diagnostics
+          path: |
+            ${{ runner.temp }}/nf-d2g-geometry.log
+            ${{ runner.temp }}/nf-d1x-result/backend-warp.log
+          if-no-files-found: warn
+      - name: Collect D2F performance diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D2H-performance-diagnostics
+          path: ${{ runner.temp }}/nf-d2f-performance/D2F-performance-diagnostics.zip
+          if-no-files-found: warn
+      - name: Collect D2E diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D2H-ctab-lighting-diagnostics
+          path: |
+            ${{ runner.temp }}/nf-d2e-ctab.log
+            ${{ runner.temp }}/nf-d2e-route.log
+          if-no-files-found: warn
+      - name: Collect D2D resource diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D2H-resource-diagnostics
+          path: ${{ runner.temp }}/nf-d2d-resource/D2D-resource-diagnostics.zip
+          if-no-files-found: warn
+      - name: Collect D2C language diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D2H-language-diagnostics
+          path: ${{ runner.temp }}/nf-d2c-language/D2C-language-diagnostics.zip
+          if-no-files-found: warn
+      - name: Collect D2B parity diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D2H-parity-diagnostics
+          path: ${{ runner.temp }}/nf-d2b-parity/D2B-parity-diagnostics.zip
+          if-no-files-found: warn
+      - name: Collect D2A shader and state diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D2H-graphics-diagnostics
+          path: |
+            ${{ runner.temp }}/nf-d2a-shader.log
+            ${{ runner.temp }}/nf-d2a-state/D2A-state-diagnostics.zip
+          if-no-files-found: warn
+      - name: Collect D1ZA regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D2H-D1ZA-Winsock-diagnostics
+          path: ${{ runner.temp }}/nf-d1za-winsock/D1Z-Winsock-diagnostics.zip
+          if-no-files-found: warn
+      - name: Collect D1Y lifecycle evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D2H-D1Y-Winsock-diagnostics
+          path: ${{ runner.temp }}/nf-d1y-winsock/D1Y-winsock-diagnostics.zip
+          if-no-files-found: warn
+      - name: Collect diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D2H-D1ZA-Windows-diagnostics
+          path: ${{ runner.temp }}/nf-d1x-result/NF-D1W-RESULT.zip
+          if-no-files-found: warn
+      - name: Collect WARP-qualified candidate, not physical GPU qualification
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeFusion-D2H-desktop-candidate
+          path: |
+            ${{ runner.temp }}/nf-d1x-result/candidate/build/NativeFusion.Desktop.exe
+            ${{ runner.temp }}/nf-d1x-result/candidate/build/NF-D1W-Backend.exe
+            ${{ runner.temp }}/nf-d1x-result/candidate/desktop-build.sha256
+            ${{ runner.temp }}/nf-d1x-result/RESULT.json
+            ${{ runner.temp }}/nf-d1x-source/LICENSE
+            ${{ runner.temp }}/nf-d1x-source/THIRD-PARTY.md
+            ${{ runner.temp }}/nf-d1x-source/THIRD_PARTY_NOTICES.md
+            ${{ runner.temp }}/nf-d1x-source/THIRD_PARTY_NOTICES_D1T.md
+          if-no-files-found: error
