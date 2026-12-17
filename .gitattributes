@@ -8,3 +8,5 @@ CI/apply_d2g.py text eol=lf
 CI/apply_d2h.py text eol=lf
 CI/d2h_payload/*.txt text eol=lf
 CI/apply_d2h_hf1.py text eol=lf
+CI/apply_d2h_hf2.py text eol=lf
+CI/d2h_hf2_payload/*.txt -text
